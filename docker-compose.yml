@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgis/postgis:17-3.5-alpine
+    container_name: tum_fds_postgres
+    environment:
+      POSTGRES_USER: fds_user
+      POSTGRES_PASSWORD: fds_dev_password
+      POSTGRES_DB: fds_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fds_user -d fds_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: tum_fds_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pg_data:

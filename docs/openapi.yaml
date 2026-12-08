@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: PwaniBite Real-Time Food Delivery API
+  version: 1.0.0
+  description: Technical University of Mombasa Year 4 Capstone Project API (Go + PostgreSQL/PostGIS + Redis)
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local Development
+paths:
+  /auth/register:
+    post:
+      summary: Register new user with Kenya DPA 2019 consent
+      responses:
+        '201': { description: Created with JWT }
+  /auth/login:
+    post:
+      summary: Authenticate user and return JWT
+      responses:
+        '200': { description: OK }
+  /restaurants:
+    get:
+      summary: List restaurants sorted by PostGIS proximity
+      parameters:
+        - name: lat
+          in: query
+          schema: { type: number }
+        - name: lng
+          in: query
+          schema: { type: number }
+      responses:
+        '200': { description: List of open eateries }
+  /restaurants/{id}/menu:
+    get:
+      summary: Retrieve Redis-cached menu for a restaurant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Menu items }
+  /orders:
+    post:
+      summary: Initiate M-Pesa Daraja STK Push checkout
+      responses:
+        '201': { description: Payment initiated }
+    get:
+      summary: List role-scoped confirmed orders
+      responses:
+        '200': { description: Orders list }
+  /orders/card:
+    post:
+      summary: Complete simulated tokenized card checkout
+      responses:
+        '201': { description: Order confirmed and receipt emailed }
+  /orders/{id}/status:
+    patch:
+      summary: Transition order via Finite State Machine
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Transitioned }
+        '409': { description: Invalid FSM transition }
+  /payments/mpesa/callback:
+    post:
+      summary: Idempotent Safaricom Daraja STK callback webhook
+      responses:
+        '200': { description: Processed idempotently }
+  /rider/location:
+    post:
+      summary: Broadcast live rider GPS coordinates
+      responses:
+        '200': { description: Location stored and broadcast }
+  /support-tickets:
+    post:
+      summary: Create order-linked support ticket
+      responses:
+        '201': { description: Ticket opened }
