@@ -14,9 +14,9 @@ import { User, UserRole } from "../types";
 
 const DEMO_ACCOUNTS = [
   { label: "Customer", meta: "Order & Track", email: "student@tumfds.ac.ke" },
-  { label: "Vendor", meta: "Kitchen KDS", email: "vendor@tumfds.ac.ke" },
-  { label: "Rider", meta: "5s Live GPS", email: "rider@tumfds.ac.ke" },
-  { label: "Admin", meta: "All Portals", email: "ian@tumfds.ac.ke" },
+  { label: "Vendor", meta: "Manage Kitchen", email: "vendor@tumfds.ac.ke" },
+  { label: "Rider", meta: "Deliver Orders", email: "rider@tumfds.ac.ke" },
+  { label: "Admin", meta: "Full Access", email: "ian@tumfds.ac.ke" },
 ];
 
 export default function AuthPanel() {
@@ -51,7 +51,7 @@ export default function AuthPanel() {
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-        "Unable to reach the PwaniBite API. Check your connection or backend status.";
+        "Unable to sign in right now. Please check your connection and try again.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -68,7 +68,7 @@ export default function AuthPanel() {
       });
       setAuth(res.data.user, res.data.access_token);
     } catch {
-      setError("Demo sign-in failed. Confirm the API is awake and seeded.");
+      setError("Quick sign-in could not connect right now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
@@ -77,7 +77,7 @@ export default function AuthPanel() {
   return (
     <div className="min-h-screen bg-[#F6F5F1] lg:grid lg:grid-cols-12">
       {/* Left Architectural Brand & Telemetry Column */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0B2F2C] p-10 text-white lg:col-span-5 lg:flex xl:p-14">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0B2F2C] p-8 text-white lg:col-span-5 lg:flex xl:p-10">
         <div className="bg-coastal-grid pointer-events-none absolute inset-0" />
 
         <div className="relative z-10 flex items-center gap-3">
@@ -87,7 +87,7 @@ export default function AuthPanel() {
           <div>
             <p className="text-lg font-extrabold tracking-tight text-white">PwaniBite</p>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-teal-200/75">
-              Real-Time Food Logistics
+              Mombasa Food Delivery
             </p>
           </div>
         </div>
@@ -103,34 +103,34 @@ export default function AuthPanel() {
           </h1>
 
           <p className="text-sm leading-relaxed text-teal-100/80">
-            From M-Pesa Express confirmation to PostGIS nearest-rider matching and 5-second live GPS
-            tracking — built for zero-commission speed across Mombasa.
+            Order fresh coastal meals from independent neighborhood kitchens, pay in seconds with
+            M-Pesa or card, and follow your rider right to your door.
           </p>
 
           <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-black/20 backdrop-blur-sm">
             <div className="flex items-center justify-between px-4 py-3 text-xs">
-              <span className="text-teal-100/70">Geospatial Dispatch</span>
-              <span className="font-mono font-medium text-white">PostGIS ST_DWithin</span>
+              <span className="text-teal-100/70">Average Delivery</span>
+              <span className="font-medium text-white">15–25 minutes</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3 text-xs">
-              <span className="text-teal-100/70">Checkout Rails</span>
-              <span className="font-mono font-medium text-white">M-Pesa Daraja 2.0 + Card</span>
+              <span className="text-teal-100/70">Payment Options</span>
+              <span className="font-medium text-white">M-Pesa & Card</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3 text-xs">
-              <span className="text-teal-100/70">Privacy Posture</span>
-              <span className="font-mono font-medium text-emerald-300">Kenya DPA 2019 Redaction</span>
+              <span className="text-teal-100/70">Privacy Protected</span>
+              <span className="font-medium text-emerald-300">Details hidden after drop-off</span>
             </div>
           </div>
         </div>
 
         <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-[11px] text-teal-100/60">
-          <span>Technical University of Mombasa Pilot</span>
-          <span className="font-mono">v1.0 · PROD</span>
+          <span>Serving Tudor & Mombasa Island</span>
+          <span>Open Daily</span>
         </div>
       </aside>
 
       {/* Right Authentication Surface */}
-      <section className="flex min-h-screen flex-col justify-center px-5 py-10 sm:px-8 lg:col-span-7 lg:px-14">
+      <section className="flex min-h-screen flex-col justify-center px-5 py-6 sm:px-8 lg:col-span-7 lg:px-12">
         <div className="mx-auto w-full max-w-[420px]">
           {/* Mobile Brand Lockup */}
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
@@ -140,7 +140,7 @@ export default function AuthPanel() {
             <span className="text-lg font-extrabold tracking-tight text-[#141413]">PwaniBite</span>
           </div>
 
-          <div className="mb-6">
+          <div className="mb-4">
             <h2 className="text-2xl font-extrabold tracking-tight text-[#141413]">
               {mode === "login" ? "Sign in to your account" : "Create your PwaniBite account"}
             </h2>
@@ -152,7 +152,7 @@ export default function AuthPanel() {
           </div>
 
           {/* Mode Toggle */}
-          <div className="mb-6 grid grid-cols-2 rounded-xl border border-[#E6E4DD] bg-[#EDEBE4] p-1">
+          <div className="mb-4 grid grid-cols-2 rounded-xl border border-[#E6E4DD] bg-[#EDEBE4] p-1">
             <button
               type="button"
               onClick={() => {
@@ -191,7 +191,7 @@ export default function AuthPanel() {
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-4 rounded-2xl border border-[#E6E4DD] bg-white p-6"
+            className="space-y-3.5 rounded-2xl border border-[#E6E4DD] bg-white p-5"
           >
             {mode === "register" && (
               <>
@@ -287,9 +287,9 @@ export default function AuthPanel() {
                 />
                 <span>
                   <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-[#0D4A45]" />
-                  I consent to minimal PII processing under the{" "}
-                  <strong>Kenya Data Protection Act (2019)</strong>. Customer phone and drop-off
-                  coordinates are automatically masked after delivery.
+                  I agree to PwaniBite privacy terms under the{" "}
+                  <strong>Kenya Data Protection Act (2019)</strong>. Your phone number and delivery
+                  address are hidden from riders once delivered.
                 </span>
               </label>
             )}
@@ -311,12 +311,12 @@ export default function AuthPanel() {
           </form>
 
           {/* Pilot Demo Switcher */}
-          <div className="mt-6">
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A857E]">
-                One-Click Pilot Access
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A857E]">
+                Quick Demo Sign-In
               </span>
-              <span className="font-mono text-[10px] text-[#8A857E]">Password123!</span>
+              <span className="text-[11px] text-[#8A857E]">Instant access</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {DEMO_ACCOUNTS.map((acct) => (
