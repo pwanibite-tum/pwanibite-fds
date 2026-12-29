@@ -2,282 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  /* font-family: "Poppins", sans-serif; */
-  font-family: "Roboto", sans-serif;
-  /* font-family: avenir, system-ui, Avenir, Helvetica, Arial, sans-serif; */
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: #f4ece1;
-  --primary-color: #ff7e00;
-  --app-height: 100%;
-  --fixed-height: 100%;
-}
-
-.roboto-thin {
-  font-family: "Roboto", sans-serif;
-  font-weight: 100;
-  font-style: normal;
-}
-
-.roboto-light {
-  font-family: "Roboto", sans-serif;
-  font-weight: 300;
-  font-style: normal;
-}
-
-.roboto-regular {
-  font-family: "Roboto", sans-serif;
-  font-weight: 400;
-  font-style: normal;
-}
-
-.roboto-medium {
-  font-family: "Roboto", sans-serif;
-  font-weight: 500;
-  font-style: normal;
-}
-
-.roboto-bold {
-  font-family: "Roboto", sans-serif;
-  font-weight: 700;
-  font-style: normal;
-}
-
-.roboto-black {
-  font-family: "Roboto", sans-serif;
-  font-weight: 900;
-  font-style: normal;
-}
-
-.roboto-thin-italic {
-  font-family: "Roboto", sans-serif;
-  font-weight: 100;
-  font-style: italic;
-}
-
-.roboto-light-italic {
-  font-family: "Roboto", sans-serif;
-  font-weight: 300;
-  font-style: italic;
-}
-
-.roboto-regular-italic {
-  font-family: "Roboto", sans-serif;
-  font-weight: 400;
-  font-style: italic;
-}
-
-.roboto-medium-italic {
-  font-family: "Roboto", sans-serif;
-  font-weight: 500;
-  font-style: italic;
-}
-
-.roboto-bold-italic {
-  font-family: "Roboto", sans-serif;
-  font-weight: 700;
-  font-style: italic;
-}
-
-.roboto-black-italic {
-  font-family: "Roboto", sans-serif;
-  font-weight: 900;
-  font-style: italic;
-}
-
-body.not_scrollable {
-  overflow: hidden;
-}
-
-input {
-  outline: none;
-}
-.transition__smooth {
-  transition: all 0.35s ease;
-}
-
-.grad_main {
-  background: rgb(244, 236, 225);
-  background: -moz-linear-gradient(
-    0deg,
-    rgba(244, 236, 225, 1) 0%,
-    rgba(244, 236, 225, 0.9808298319327731) 81%,
-    rgba(244, 236, 225, 0.5970763305322129) 91%,
-    rgba(244, 236, 225, 0) 97%
-  );
-  background: -webkit-linear-gradient(
-    0deg,
-    rgba(244, 236, 225, 1) 0%,
-    rgba(244, 236, 225, 0.9808298319327731) 81%,
-    rgba(244, 236, 225, 0.5970763305322129) 91%,
-    rgba(244, 236, 225, 0) 97%
-  );
-  background: linear-gradient(
-    0deg,
-    rgba(244, 236, 225, 1) 0%,
-    rgba(244, 236, 225, 0.9808298319327731) 81%,
-    rgba(244, 236, 225, 0.5970763305322129) 91%,
-    rgba(244, 236, 225, 0) 97%
-  );
-  filter: progid:DXImageTransform.Microsoft.gradient(startColorstr="#f4ece1",endColorstr="#f4ece1",GradientType=1);
-}
-
-body::-webkit-scrollbar {
-  width: 14px; /* width of the entire scrollbar */
-  padding: 5;
-}
-body::-webkit-scrollbar-track {
-  background: #c1d3e4; /* color of the tracking area */
-  padding: 5;
-}
-body::-webkit-scrollbar-thumb {
-  background-color: #919191; /* color of the scroll thumb */
-  border: 5px transparent;
-  padding: 5;
-}
-
-.hide-scroller::-webkit-scrollbar {
-  display: none;
-  opacity: 0;
-}
-.hide-scroller::-webkit-scrollbar-track {
-  display: none;
-  opacity: 0;
-}
-.hide-scroller::-webkit-scrollbar-thumb {
-  display: none;
-  opacity: 0;
-}
-
-@media (min-width: 1023px) {
-  .scroller::-webkit-scrollbar,
-  .MuiDataGrid-virtualScroller.css-axafay-MuiDataGrid-virtualScroller::-webkit-scrollbar {
-    width: 10px; /* width of the entire scrollbar */
-    height: 10px; /* width of the entire scrollbar */
-    padding: 5;
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: #F6F5F1;
+    color: #141413;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  .scroller::-webkit-scrollbar-track,
-  .MuiDataGrid-virtualScroller.css-axafay-MuiDataGrid-virtualScroller::-webkit-scrollbar-track {
-    background: #c1d3e4; /* color of the tracking area */
-    padding: 5;
-  }
-  .scroller::-webkit-scrollbar-thumb,
-  .MuiDataGrid-virtualScroller.css-axafay-MuiDataGrid-virtualScroller::-webkit-scrollbar-thumb {
-    background-color: #919191; /* color of the scroll thumb */
-    border: 5px transparent;
-    padding: 5;
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-.center__50_50 {
-  transform: translate(0, -50%);
+/* Subtle architectural grid background for auth telemetry panel */
+.bg-coastal-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-.background__dark,
-.background__dark-popup {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-.background__dark.shown,
-.background__dark-popup.shown {
-  opacity: 0.6;
-  pointer-events: all;
+/* Refined Leaflet map chrome */
+.leaflet-container {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+  background: #ECEAE3 !important;
 }
 
-/* popup */
-
-.popup {
-  width: 100%;
-  left: 0;
-  bottom: -100%;
-  height: 0;
-  transition: bottom 0.3s ease-in-out;
-  max-height: var(--app-height);
-  pointer-events: all;
-}
-.popup-content {
-  overflow-y: scroll;
-}
-.popup-content::-webkit-scrollbar {
-  display: none;
-  opacity: 0;
+.leaflet-popup-content-wrapper {
+  border-radius: 12px !important;
+  border: 1px solid #E6E4DD !important;
+  box-shadow: 0 10px 25px -5px rgba(20, 20, 19, 0.14) !important;
+  padding: 2px !important;
 }
 
-.popup.shown {
-  bottom: 0;
-  height: unset;
+.leaflet-popup-content {
+  margin: 10px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: #141413 !important;
 }
-@media (min-width: 1024px) {
-  .popup.shown {
-    bottom: unset;
-    left: 50%;
-    top: 50%;
-    min-width: 500px;
-    max-width: 80%;
-    width: fit-content;
-    transform: translate(-50%, -50%);
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: blur(4px);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.8;
   }
-  .popup {
-    bottom: -100%;
-    max-height: 80vh;
+  70% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
   }
 }
 
-/* end popup */
-
-.btn-primary {
-  min-width: 186px;
-  padding: 12px 8px;
-  background-color: var(--primary-color);
-  border-radius: 23px;
-  font-style: normal;
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 17px;
-  color: #ffffff;
-  transition: background-color 0.3s ease;
-}
-.btn-secondary {
-  padding: 8px 12px;
-  border-radius: 23px;
-  font-style: normal;
-  font-weight: 600;
-  font-size: 15px;
-}
-.btn-primary:hover {
-  background-color: #d66b00;
-}
-
-.form-control2 label {
-  font-weight: 500;
-  font-size: 13px;
-  text-transform: capitalize;
-  color: black;
-}
-.form-control,
-.form-control2 {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.form-control2 label {
-  margin-bottom: 10px;
-}
-.full-height {
-  height: var(--app-height);
-}
-
-.w-fill-available {
-  width: -webkit-fill-available;
-}
-.center-50-50 {
-  transform: translate(-50%, -50%);
-}
-
-.transition-smooth {
-  transition: all ease 0.5s;
+.rider-pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
 }

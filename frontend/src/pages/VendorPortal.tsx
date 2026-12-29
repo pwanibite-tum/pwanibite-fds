@@ -1,13 +1,36 @@
-import { BarChart3, ChefHat, PlusCircle, Upload } from "lucide-react";
+import {
+  BarChart3,
+  ChefHat,
+  Clock,
+  Package,
+  Plus,
+  RefreshCw,
+  Store,
+  TrendingUp,
+  Upload,
+  X,
+} from "lucide-react";
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
-import { api } from "../api/client";
+import { api, resolveImageUrl, WS_BASE_URL } from "../api/client";
 import { MenuItem, Order, OrderStatus, Restaurant, VendorAnalytics } from "../types";
+
+const STATUS_BADGE: Record<OrderStatus, string> = {
+  PLACED: "bg-stone-100 text-stone-700 ring-stone-200",
+  PAID: "bg-[#EAF3F2] text-[#0D4A45] ring-[#CFE3E1]",
+  PREPARING: "bg-amber-50 text-amber-800 ring-amber-200",
+  READY: "bg-sky-50 text-sky-800 ring-sky-200",
+  IN_TRANSIT: "bg-[#FDF1EE] text-[#C84B31] ring-[#F5CFC6]",
+  DELIVERED: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  CANCELLED: "bg-red-50 text-red-700 ring-red-200",
+};
 
 export default function VendorPortal() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [analytics, setAnalytics] = useState<VendorAnalytics | null>(null);
+  const [queueFilter, setQueueFilter] = useState<"active" | "all">("active");
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const [itemName, setItemName] = useState("");
   const [category, setCategory] = useState("Main Dishes");
@@ -25,8 +48,8 @@ export default function VendorPortal() {
         api.get<{ orders: Order[] }>("/orders"),
         api.get<VendorAnalytics>("/vendor/analytics"),
       ]);
-      setMenu(menuRes.data.items);
-      setOrders(ordersRes.data.orders);
+      setMenu(menuRes.data.items || []);
+      setOrders(ordersRes.data.orders || []);
       setAnalytics(statsRes.data);
     } catch {
       setStatusMsg("No vendor eatery profile found for this account yet.");
@@ -37,6 +60,16 @@ export default function VendorPortal() {
     void loadVendorData();
   }, []);
 
+  // Real-time kitchen queue synchronization
+  useEffect(() => {
+    if (!restaurant?.id) return;
+    const ws = new WebSocket(`${WS_BASE_URL}?room=vendor:${restaurant.id}`);
+    ws.onmessage = () => {
+      void loadVendorData();
+    };
+    return () => ws.close();
+  }, [restaurant?.id]);
+
   const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -46,7 +79,7 @@ export default function VendorPortal() {
       headers: { "Content-Type": "multipart/form-data" },
     });
     setImageUrl(res.data.url);
-    setStatusMsg("Meal photo uploaded to Go backend.");
+    setStatusMsg("Dish photo uploaded cleanly.");
   };
 
   const addMenuItem = async (e: FormEvent) => {
@@ -62,12 +95,16 @@ export default function VendorPortal() {
     setItemName("");
     setDesc("");
     setImageUrl("");
-    setStatusMsg("Menu item added & Redis cache invalidated.");
+    setShowAddForm(false);
+    setStatusMsg("Menu item published and Redis catalog cache invalidated.");
     await loadVendorData();
   };
 
   const toggleStock = async (item: MenuItem) => {
     await api.patch(`/vendor/menu/${item.id}/stock`, { in_stock: !item.in_stock });
+    setStatusMsg(
+      `${item.name} marked ${!item.in_stock ? "in stock" : "sold out"} (synced to customers).`
+    );
     await loadVendorData();
   };
 
@@ -78,82 +115,306 @@ export default function VendorPortal() {
     );
     setStatusMsg(
       res.data.assigned_rider_id
-        ? `Order marked ${nextStatus} — PostGIS auto-dispatched nearest rider!`
-        : `Order updated to ${nextStatus}`
+        ? `Order #${orderId.slice(0, 8).toUpperCase()} marked ${nextStatus} — PostGIS auto-dispatched nearest rider.`
+        : `Order #${orderId.slice(0, 8).toUpperCase()} transitioned to ${nextStatus}.`
     );
     await loadVendorData();
   };
 
+  const visibleOrders =
+    queueFilter === "active"
+      ? orders.filter((o) => ["PAID", "PREPARING", "READY", "IN_TRANSIT"].includes(o.status))
+      : orders;
+
+  const inStockCount = menu.filter((m) => m.in_stock).length;
+  const topItems = analytics?.top_items || [];
+  const maxRevenue = Math.max(...topItems.map((t) => t.revenue_kes), 1);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16">
+      {/* Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0D4A45]">
+            <ChefHat className="h-3.5 w-3.5" />
+            Kitchen Display &amp; Inventory
+          </div>
+          <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#141413]">
+            {restaurant?.name || "Vendor Operations"}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadVendorData()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-white px-3 text-xs font-semibold text-[#57534E] transition hover:text-[#141413]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Sync
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAddForm((v) => !v)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#0D4A45] px-3.5 text-xs font-semibold text-white transition hover:bg-[#093834]"
+          >
+            {showAddForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            {showAddForm ? "Close Form" : "Add Dish"}
+          </button>
+        </div>
+      </div>
+
       {statusMsg && (
-        <div className="rounded-xl bg-teal-50 px-4 py-3 text-sm font-medium text-teal-900">
-          {statusMsg}
+        <div className="flex items-center justify-between rounded-xl border border-[#CFE3E1] bg-[#EAF3F2] px-4 py-3 text-xs font-medium text-[#0B2F2C]">
+          <span>{statusMsg}</span>
+          <button
+            type="button"
+            onClick={() => setStatusMsg("")}
+            className="text-[#0D4A45] hover:opacity-70"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Analytics Row */}
-      {analytics && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">Eatery</p>
-            <p className="mt-1 text-xl font-bold text-slate-900">{restaurant?.name}</p>
+      {/* Top KPI Strip */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-[#E6E4DD] bg-white p-4">
+          <div className="flex items-center justify-between text-[#8A857E]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
+              Kitchen Status
+            </span>
+            <Store className="h-4 w-4 text-[#0D4A45]" />
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">Total Valid Orders</p>
-            <p className="mt-1 text-2xl font-bold text-teal-700">{analytics.total_orders}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">Gross Revenue</p>
-            <p className="mt-1 text-2xl font-bold text-orange-600">
-              KES {analytics.total_revenue_kes.toLocaleString()}
-            </p>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-lg font-extrabold text-[#141413]">Accepting Orders</span>
           </div>
         </div>
+
+        <div className="rounded-2xl border border-[#E6E4DD] bg-white p-4">
+          <div className="flex items-center justify-between text-[#8A857E]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
+              Valid Orders
+            </span>
+            <Clock className="h-4 w-4 text-[#0D4A45]" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#141413]">
+            {analytics ? analytics.total_orders : "—"}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#E6E4DD] bg-white p-4">
+          <div className="flex items-center justify-between text-[#8A857E]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
+              Gross Revenue
+            </span>
+            <TrendingUp className="h-4 w-4 text-[#C84B31]" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#141413]">
+            {analytics ? `KES ${analytics.total_revenue_kes.toLocaleString()}` : "—"}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#E6E4DD] bg-white p-4">
+          <div className="flex items-center justify-between text-[#8A857E]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider">
+              Menu Availability
+            </span>
+            <Package className="h-4 w-4 text-[#0D4A45]" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[#141413]">
+            {inStockCount}
+            <span className="text-sm font-normal text-[#8A857E]"> / {menu.length}</span>
+          </p>
+        </div>
+      </div>
+
+      {/* Collapsible Add Dish Panel */}
+      {showAddForm && (
+        <form
+          onSubmit={addMenuItem}
+          className="rounded-2xl border border-[#0D4A45]/30 bg-white p-5"
+        >
+          <h2 className="text-sm font-bold text-[#141413]">Publish New Menu Dish</h2>
+          <p className="mt-0.5 text-xs text-[#8A857E]">
+            Saves directly to PostgreSQL and evicts the Redis menu cache immediately.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-6">
+            <input
+              required
+              placeholder="Dish Name (e.g. Coconut Fish Curry)"
+              value={itemName}
+              onChange={(e) => setItemName(e.target.value)}
+              className="rounded-xl border border-[#D9D6CD] px-3 py-2 text-xs text-[#141413] outline-none focus:border-[#0D4A45] sm:col-span-3"
+            />
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="rounded-xl border border-[#D9D6CD] bg-white px-3 py-2 text-xs text-[#141413] outline-none focus:border-[#0D4A45] sm:col-span-2"
+            >
+              <option>Main Dishes</option>
+              <option>Wraps</option>
+              <option>Snacks</option>
+              <option>Drinks</option>
+            </select>
+            <input
+              required
+              type="number"
+              min="1"
+              placeholder="KES"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              className="rounded-xl border border-[#D9D6CD] px-3 py-2 font-mono text-xs text-[#141413] outline-none focus:border-[#0D4A45] sm:col-span-1"
+            />
+            <input
+              placeholder="Short description of ingredients & portion"
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              className="rounded-xl border border-[#D9D6CD] px-3 py-2 text-xs text-[#141413] outline-none focus:border-[#0D4A45] sm:col-span-4"
+            />
+            <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#CFCBC1] bg-[#FAF9F6] px-3 py-2 text-xs font-medium text-[#57534E] hover:border-[#0D4A45] sm:col-span-2">
+              <Upload className="h-3.5 w-3.5 text-[#0D4A45]" />
+              <span>{imageUrl ? "Photo Ready" : "Upload Photo"}</span>
+              <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
+            </label>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="rounded-xl border border-[#E6E4DD] px-4 py-2 text-xs font-semibold text-[#57534E]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-[#0D4A45] px-5 py-2 text-xs font-semibold text-white hover:bg-[#093834]"
+            >
+              Publish Dish
+            </button>
+          </div>
+        </form>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Live Kitchen Order Queue */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-900">
-            <ChefHat className="h-5 w-5 text-teal-700" /> Kitchen Order Queue (FSM Enforced)
-          </h2>
-          {orders.length === 0 ? (
-            <p className="text-sm text-slate-500">No incoming orders yet.</p>
+      {/* Main Split Operations Workspace */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Live Kitchen Display Queue */}
+        <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5 lg:col-span-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE6] pb-3.5">
+            <div>
+              <h2 className="text-base font-bold text-[#141413]">Live Kitchen Queue</h2>
+              <p className="text-xs text-[#8A857E]">
+                Strict FSM transitions with PostGIS auto-dispatch on Ready
+              </p>
+            </div>
+            <div className="flex rounded-lg border border-[#E6E4DD] bg-[#FAF9F6] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setQueueFilter("active")}
+                className={`rounded-md px-2.5 py-1 font-semibold ${
+                  queueFilter === "active"
+                    ? "bg-white text-[#141413] shadow-sm"
+                    : "text-[#8A857E]"
+                }`}
+              >
+                Active
+              </button>
+              <button
+                type="button"
+                onClick={() => setQueueFilter("all")}
+                className={`rounded-md px-2.5 py-1 font-semibold ${
+                  queueFilter === "all"
+                    ? "bg-white text-[#141413] shadow-sm"
+                    : "text-[#8A857E]"
+                }`}
+              >
+                All ({orders.length})
+              </button>
+            </div>
+          </div>
+
+          {visibleOrders.length === 0 ? (
+            <div className="py-12 text-center">
+              <ChefHat className="mx-auto h-8 w-8 text-[#CFCBC1]" />
+              <p className="mt-2.5 text-sm font-semibold text-[#141413]">Kitchen queue is clear</p>
+              <p className="mt-0.5 text-xs text-[#8A857E]">
+                Confirmed M-Pesa and Card orders will appear here automatically.
+              </p>
+            </div>
           ) : (
             <div className="space-y-3">
-              {orders.map((o) => (
-                <div key={o.id} className="rounded-xl border border-slate-200 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">
-                      #{o.id.slice(0, 8)} — {o.customer_name}
-                    </span>
-                    <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-bold text-teal-800">
-                      {o.status}
+              {visibleOrders.map((o) => (
+                <div
+                  key={o.id}
+                  className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6]/60 p-4 transition hover:border-[#CFCBC1]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#141413]">
+                        #{o.id.slice(0, 8).toUpperCase()}
+                      </span>
+                      <span className="text-xs font-semibold text-[#57534E]">
+                        {o.customer_name || "Customer"}
+                      </span>
+                    </div>
+                    <span
+                      className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ring-1 ${
+                        STATUS_BADGE[o.status]
+                      }`}
+                    >
+                      {o.status.replace("_", " ")}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Total: KES {o.total_kes} &bull; {o.delivery_address}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {o.status === "PAID" && (
-                      <button
-                        type="button"
-                        onClick={() => advanceOrder(o.id, "PREPARING")}
-                        className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white"
-                      >
-                        Accept &amp; Start Preparing
-                      </button>
-                    )}
-                    {o.status === "PREPARING" && (
-                      <button
-                        type="button"
-                        onClick={() => advanceOrder(o.id, "READY")}
-                        className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white"
-                      >
-                        Mark Ready (Auto-Dispatch Nearest Rider)
-                      </button>
-                    )}
+
+                  {/* Ticket Line Items */}
+                  {(o.items || []).length > 0 && (
+                    <div className="mt-3 space-y-1 border-y border-[#EFECE6] py-2.5 text-xs">
+                      {o.items.map((it) => (
+                        <div key={it.id} className="flex justify-between">
+                          <span className="text-[#141413]">
+                            <span className="mr-1.5 font-mono font-bold text-[#0D4A45]">
+                              {it.quantity}×
+                            </span>
+                            {it.item_name}
+                          </span>
+                          <span className="font-mono tabular-nums text-[#57534E]">
+                            KES {(it.unit_price_kes * it.quantity).toLocaleString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-[#57534E]">
+                      <span className="font-mono font-bold tabular-nums text-[#141413]">
+                        KES {o.total_kes.toLocaleString()}
+                      </span>
+                      {" · "}
+                      <span>{o.delivery_address}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {o.status === "PAID" && (
+                        <button
+                          type="button"
+                          onClick={() => void advanceOrder(o.id, "PREPARING")}
+                          className="rounded-lg bg-[#0D4A45] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#093834]"
+                        >
+                          Accept &amp; Prepare
+                        </button>
+                      )}
+                      {o.status === "PREPARING" && (
+                        <button
+                          type="button"
+                          onClick={() => void advanceOrder(o.id, "READY")}
+                          className="rounded-lg bg-[#C84B31] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#AD3C25]"
+                        >
+                          Mark Ready &amp; Dispatch Rider
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -161,85 +422,93 @@ export default function VendorPortal() {
           )}
         </section>
 
-        {/* Menu CRUD + Instant Stock Toggle */}
-        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
-              <PlusCircle className="h-5 w-5 text-orange-500" /> Add Menu Item
-            </h2>
-            <form onSubmit={addMenuItem} className="grid gap-2 sm:grid-cols-2">
-              <input
-                required
-                placeholder="Meal Name (e.g. Coconut Fish Curry)"
-                value={itemName}
-                onChange={(e) => setItemName(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs sm:col-span-2"
-              />
-              <input
-                required
-                placeholder="Category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                required
-                type="number"
-                placeholder="Price (KES)"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
-              />
-              <input
-                placeholder="Short Description"
-                value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-xs sm:col-span-2"
-              />
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-600 sm:col-span-2">
-                <Upload className="h-4 w-4" />
-                <span>{imageUrl ? "Photo uploaded!" : "Upload meal image (optional)"}</span>
-                <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
-              </label>
-              <button
-                type="submit"
-                className="rounded-lg bg-teal-700 py-2 text-xs font-semibold text-white hover:bg-teal-800 sm:col-span-2"
-              >
-                Save Menu Item
-              </button>
-            </form>
-          </div>
+        {/* Right Column: Top Sellers & Instant Stock Control */}
+        <div className="space-y-6 lg:col-span-5">
+          {topItems.length > 0 && (
+            <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#141413]">
+                  <BarChart3 className="h-4 w-4 text-[#0D4A45]" />
+                  Top Performing Dishes
+                </h2>
+                <span className="font-mono text-[10px] uppercase text-[#8A857E]">SQL Ledger</span>
+              </div>
+              <div className="space-y-3">
+                {topItems.slice(0, 4).map((t) => {
+                  const pct = Math.max(8, Math.round((t.revenue_kes / maxRevenue) * 100));
+                  return (
+                    <div key={t.name} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#141413]">{t.name}</span>
+                        <span className="font-mono text-[11px] tabular-nums text-[#57534E]">
+                          {t.sold} sold · KES {t.revenue_kes.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE6]">
+                        <div
+                          className="h-full rounded-full bg-[#0D4A45]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-          <div className="border-t border-slate-200 pt-4">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
-              <BarChart3 className="h-4 w-4 text-teal-700" /> Live Stock Control (&lt; 2s Redis Sync)
-            </h3>
-            <div className="space-y-2">
+          <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5">
+            <div className="mb-4 flex items-center justify-between border-b border-[#EFECE6] pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-[#141413]">Live Menu Inventory</h2>
+                <p className="text-[11px] text-[#8A857E]">Sub-2s Redis cache invalidation</p>
+              </div>
+              <span className="font-mono text-[11px] tabular-nums text-[#57534E]">
+                {menu.length} items
+              </span>
+            </div>
+
+            <div className="divide-y divide-[#EFECE6]">
               {menu.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">{m.name}</p>
-                    <p className="text-slate-500">KES {m.price_kes}</p>
+                <div key={m.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img
+                      src={
+                        resolveImageUrl(m.image_url) ||
+                        "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=160&q=80"
+                      }
+                      alt={m.name}
+                      className="h-10 w-10 shrink-0 rounded-lg border border-[#EFECE6] object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[#141413]">{m.name}</p>
+                      <p className="font-mono text-[11px] tabular-nums text-[#8A857E]">
+                        KES {m.price_kes.toLocaleString()} · {m.category}
+                      </p>
+                    </div>
                   </div>
+
                   <button
                     type="button"
-                    onClick={() => toggleStock(m)}
-                    className={`rounded-full px-3 py-1 font-bold ${
-                      m.in_stock
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-red-100 text-red-700"
+                    role="switch"
+                    aria-checked={m.in_stock}
+                    onClick={() => void toggleStock(m)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
+                      m.in_stock ? "bg-[#0D4A45]" : "bg-[#D9D6CD]"
                     }`}
+                    title={m.in_stock ? "Mark out of stock" : "Mark in stock"}
                   >
-                    {m.in_stock ? "In Stock" : "Out of Stock"}
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition ${
+                        m.in_stock ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
                   </button>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </div>
   );

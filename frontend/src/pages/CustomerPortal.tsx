@@ -1,10 +1,9 @@
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   Clock,
-  Coffee,
   CreditCard,
-  Flame,
   LifeBuoy,
   Loader2,
   MapPin,
@@ -13,10 +12,11 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Smartphone,
   Star,
-  Utensils,
+  Store,
   X,
   XCircle,
 } from "lucide-react";
@@ -24,7 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, resolveImageUrl, WS_BASE_URL } from "../api/client";
 import LiveTrackingMap from "../components/LiveTrackingMap";
 import { useAppStore } from "../store/useAppStore";
-import { MenuItem, Order, Restaurant } from "../types";
+import { MenuItem, Order, OrderStatus, Restaurant } from "../types";
 
 interface CustomerPortalProps {
   activeTab: "browse" | "orders";
@@ -46,21 +46,25 @@ interface PendingPaymentSession {
   receipt?: string;
 }
 
-const ORDER_STEPS = [
+const ORDER_STEPS: { key: OrderStatus; label: string }[] = [
   { key: "PAID", label: "Confirmed" },
   { key: "PREPARING", label: "Preparing" },
   { key: "READY", label: "Ready" },
-  { key: "IN_TRANSIT", label: "On the Way" },
+  { key: "IN_TRANSIT", label: "In Transit" },
   { key: "DELIVERED", label: "Delivered" },
 ];
 
-const CATEGORIES = [
-  { id: "All", label: "All Food", icon: Utensils },
-  { id: "Main Dishes", label: "Main Dishes", icon: Flame },
-  { id: "Wraps", label: "Wraps & Grill", icon: Utensils },
-  { id: "Snacks", label: "Coastal Snacks", icon: Star },
-  { id: "Drinks", label: "Fresh Drinks", icon: Coffee },
-];
+const CATEGORIES = ["All", "Main Dishes", "Wraps", "Snacks", "Drinks"];
+
+const STATUS_BADGE: Record<OrderStatus, string> = {
+  PLACED: "bg-stone-100 text-stone-700 ring-stone-200",
+  PAID: "bg-[#EAF3F2] text-[#0D4A45] ring-[#CFE3E1]",
+  PREPARING: "bg-amber-50 text-amber-800 ring-amber-200",
+  READY: "bg-sky-50 text-sky-800 ring-sky-200",
+  IN_TRANSIT: "bg-[#FDF1EE] text-[#C84B31] ring-[#F5CFC6]",
+  DELIVERED: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  CANCELLED: "bg-red-50 text-red-700 ring-red-200",
+};
 
 export default function CustomerPortal({
   activeTab,
@@ -71,9 +75,12 @@ export default function CustomerPortal({
   setSearchQuery,
 }: CustomerPortalProps) {
   const { user, cart, cartRestaurantId, addToCart, updateQty, clearCart } = useAppStore();
+
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [loadingRestaurants, setLoadingRestaurants] = useState(true);
   const [selectedRest, setSelectedRest] = useState<Restaurant | null>(null);
   const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [loadingMenu, setLoadingMenu] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [orders, setOrders] = useState<Order[]>([]);
   const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null);
@@ -99,18 +106,24 @@ export default function CustomerPortal({
   const [ticketMsg, setTicketMsg] = useState("");
 
   const loadRestaurants = async () => {
-    const res = await api.get<{ restaurants: Restaurant[] }>(
-      "/restaurants?lat=-4.0369&lng=39.6695"
-    );
-    setRestaurants(res.data.restaurants);
+    setLoadingRestaurants(true);
+    try {
+      const res = await api.get<{ restaurants: Restaurant[] }>(
+        "/restaurants?lat=-4.0369&lng=39.6695"
+      );
+      setRestaurants(res.data.restaurants || []);
+    } finally {
+      setLoadingRestaurants(false);
+    }
   };
 
   const loadOrders = async () => {
     if (!user) return;
     const res = await api.get<{ orders: Order[] }>("/orders");
-    setOrders(res.data.orders);
-    if (res.data.orders.length > 0 && !trackedOrderId) {
-      setTrackedOrderId(res.data.orders[0].id);
+    const list = res.data.orders || [];
+    setOrders(list);
+    if (list.length > 0 && !trackedOrderId) {
+      setTrackedOrderId(list[0].id);
     }
   };
 
@@ -121,12 +134,14 @@ export default function CustomerPortal({
 
   useEffect(() => {
     if (!selectedRest) return;
+    setLoadingMenu(true);
     api
       .get<{ items: MenuItem[] }>(`/restaurants/${selectedRest.id}/menu`)
-      .then((res) => setMenu(res.data.items));
+      .then((res) => setMenu(res.data.items || []))
+      .finally(() => setLoadingMenu(false));
   }, [selectedRest]);
 
-  // WebSocket listener for pending M-Pesa confirmation
+  // WebSocket listener for pending M-Pesa payment
   useEffect(() => {
     if (!paymentModal || paymentModal.status !== "WAITING") return;
     const ws = new WebSocket(`${WS_BASE_URL}?room=order:${paymentModal.orderId}`);
@@ -144,7 +159,7 @@ export default function CustomerPortal({
                   ...prev,
                   status: "PAID",
                   receipt: data.mpesa_receipt,
-                  message: `Payment received! Receipt emailed to ${user?.email}.`,
+                  message: `Payment confirmed. Your receipt has been emailed to ${user?.email}.`,
                 }
               : null
           );
@@ -163,15 +178,16 @@ export default function CustomerPortal({
           );
         }
       } catch {
-        // ignore
+        // ignore malformed frames
       }
     };
     return () => ws.close();
   }, [paymentModal?.orderId, paymentModal?.status]);
 
-  // Live WebSocket tracking for active order & rider GPS
+  // Live WebSocket tracking for active order status & rider GPS
   useEffect(() => {
     if (!trackedOrderId || activeTab !== "orders") return;
+    setRiderCoords(null);
     const ws = new WebSocket(`${WS_BASE_URL}?room=order:${trackedOrderId}`);
     ws.onmessage = (ev) => {
       try {
@@ -181,7 +197,7 @@ export default function CustomerPortal({
           setRiderCoords([data.lat, data.lng]);
         }
       } catch {
-        // ignore
+        // ignore malformed frames
       }
     };
     return () => ws.close();
@@ -213,6 +229,7 @@ export default function CustomerPortal({
     });
   }, [menu, selectedCategory, searchQuery]);
 
+  const cartCount = cart.reduce((acc, c) => acc + c.quantity, 0);
   const subtotal = cart.reduce((acc, c) => acc + c.item.price_kes * c.quantity, 0);
   const cartRest = restaurants.find((r) => r.id === cartRestaurantId);
   const deliveryFee = cart.length ? cartRest?.delivery_fee_kes || 80 : 0;
@@ -255,7 +272,7 @@ export default function CustomerPortal({
           simulated: false,
           status: "PAID",
           receipt: res.data.receipt,
-          message: `Card payment approved! Your digital receipt has been emailed to ${user?.email}.`,
+          message: `Card payment approved. Digital receipt emailed to ${user?.email}.`,
         });
         return;
       }
@@ -290,8 +307,8 @@ export default function CustomerPortal({
         simulated: res.data.simulated,
         status: "WAITING",
         message: res.data.simulated
-          ? "Sandbox demo mode active. Tap Approve below to complete payment."
-          : `M-Pesa STK Push sent to ${res.data.phone}. Enter your M-Pesa PIN on your phone, or use the Sandbox Test Callback if Safaricom's sandbox is delayed.`,
+          ? "Sandbox demo mode active. Complete payment via the test callback button below."
+          : `STK Push sent to ${res.data.phone}. Enter your M-Pesa PIN on your handset, or trigger the Sandbox Test Callback if Safaricom's sandbox is delayed.`,
       });
     } catch (err: unknown) {
       const msg =
@@ -320,7 +337,7 @@ export default function CustomerPortal({
                 ...prev,
                 status: "PAID",
                 receipt: res.data.mpesa_receipt,
-                message: `Payment confirmed! Receipt emailed to ${user?.email}.`,
+                message: `Payment confirmed. Receipt emailed to ${user?.email}.`,
               }
             : null
         );
@@ -353,7 +370,7 @@ export default function CustomerPortal({
               ...prev,
               status: "PAID",
               receipt: res.data.mpesa_receipt,
-              message: `Payment confirmed! Receipt emailed to ${user?.email}.`,
+              message: `Payment confirmed. Receipt emailed to ${user?.email}.`,
             }
           : null
       );
@@ -368,13 +385,13 @@ export default function CustomerPortal({
   const submitReview = async (orderId: string) => {
     try {
       await api.post("/reviews", { order_id: orderId, rating: ratingVal, comment: ratingComment });
-      setReviewMsg("Thanks for rating your meal!");
+      setReviewMsg("Verified rating saved. Thank you for the feedback.");
       setRatingComment("");
       await loadRestaurants();
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-        "Review already submitted.";
+        "Review already submitted for this order.";
       setReviewMsg(msg);
     }
   };
@@ -388,133 +405,185 @@ export default function CustomerPortal({
     });
     setTicketText("");
     setTicketOpen(false);
-    setTicketMsg("Support ticket logged. Our Mombasa support desk will follow up.");
+    setTicketMsg("Support ticket logged. Our Mombasa dispatch desk has been notified.");
   };
 
   const getQtyInCart = (itemId: string) => cart.find((c) => c.item.id === itemId)?.quantity || 0;
   const trackedOrder = orders.find((o) => o.id === trackedOrderId) || orders[0];
 
   return (
-    <div className="pb-16">
+    <div className="pb-20">
       {activeTab === "orders" ? (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => onSwitchTab("browse")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-white px-3 text-xs font-semibold text-[#141413] transition hover:border-[#CFCBC1]"
               >
-                <ArrowLeft className="h-4 w-4" /> Back to Food
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Kitchens
               </button>
-              <h2 className="text-xl font-extrabold text-slate-900">Your Orders</h2>
+              <div>
+                <h1 className="text-xl font-extrabold tracking-tight text-[#141413]">
+                  Orders &amp; Live Tracking
+                </h1>
+                <p className="text-xs text-[#8A857E]">
+                  Real-time FSM milestones and 5-second rider GPS telemetry
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => void loadOrders()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-white px-3 text-xs font-semibold text-[#57534E] transition hover:text-[#141413]"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
             </button>
           </div>
 
           {orders.length === 0 ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center">
-              <ShoppingBag className="mx-auto h-12 w-12 text-slate-300" />
-              <h3 className="mt-4 text-lg font-bold text-slate-900">No paid orders yet</h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Complete checkout with M-Pesa or Card to track your meal live and receive your email receipt.
+            <div className="rounded-2xl border border-[#E6E4DD] bg-white px-6 py-16 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F6F5F1] text-[#8A857E]">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
+              <h2 className="mt-4 text-base font-bold text-[#141413]">No confirmed orders yet</h2>
+              <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-[#57534E]">
+                Place an order with M-Pesa Express or Card to watch live kitchen status, rider GPS
+                movement, and receive your HTML email receipt.
               </p>
               <button
                 type="button"
                 onClick={() => onSwitchTab("browse")}
-                className="mt-5 rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+                className="mt-5 inline-flex items-center rounded-xl bg-[#0D4A45] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#093834]"
               >
-                Explore Restaurants
+                Browse Mombasa Kitchens
               </button>
             </div>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-3">
-              <div className="space-y-3">
-                {orders.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => {
-                      setTrackedOrderId(o.id);
-                      setTicketMsg("");
-                    }}
-                    className={`w-full rounded-2xl border p-4 text-left transition ${
-                      trackedOrder?.id === o.id
-                        ? "border-emerald-600 bg-emerald-50/50 ring-1 ring-emerald-600"
-                        : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{o.restaurant_name}</span>
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                        {o.status.replace("_", " ")}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Order #{o.id.slice(0, 8).toUpperCase()} &bull; KES {o.total_kes.toLocaleString()}
-                    </p>
-                    {o.mpesa_receipt && (
-                      <p className="mt-1 text-[11px] font-semibold text-emerald-700">
-                        Ref: {o.mpesa_receipt}
-                      </p>
-                    )}
-                  </button>
-                ))}
+            <div className="grid gap-6 lg:grid-cols-12">
+              {/* Order Ledger Column */}
+              <div className="space-y-2.5 lg:col-span-4">
+                {orders.map((o) => {
+                  const selected = trackedOrder?.id === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => {
+                        setTrackedOrderId(o.id);
+                        setTicketMsg("");
+                        setReviewMsg("");
+                      }}
+                      className={`w-full rounded-xl border p-4 text-left transition ${
+                        selected
+                          ? "border-[#0D4A45] bg-white ring-1 ring-[#0D4A45]"
+                          : "border-[#E6E4DD] bg-white hover:border-[#CFCBC1]"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-sm font-bold text-[#141413]">{o.restaurant_name}</span>
+                        <span
+                          className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ring-1 ${
+                            STATUS_BADGE[o.status]
+                          }`}
+                        >
+                          {o.status.replace("_", " ")}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between font-mono text-xs tabular-nums text-[#57534E]">
+                        <span>#{o.id.slice(0, 8).toUpperCase()}</span>
+                        <span className="font-semibold text-[#141413]">
+                          KES {o.total_kes.toLocaleString()}
+                        </span>
+                      </div>
+                      {o.mpesa_receipt && (
+                        <p className="mt-1.5 font-mono text-[10px] text-[#0D4A45]">
+                          Ref {o.mpesa_receipt}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
+              {/* Active Order Workspace */}
               {trackedOrder && (
-                <div className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-2">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-5 rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 lg:col-span-8">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EFECE6] pb-5">
                     <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-                        Live Delivery Status
-                      </span>
-                      <h3 className="text-2xl font-extrabold text-slate-900">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0D4A45]">
+                          Order #{trackedOrder.id.slice(0, 8).toUpperCase()}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ring-1 ${
+                            STATUS_BADGE[trackedOrder.status]
+                          }`}
+                        >
+                          {trackedOrder.status.replace("_", " ")}
+                        </span>
+                      </div>
+                      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#141413]">
                         {trackedOrder.restaurant_name}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Order #{trackedOrder.id.slice(0, 8).toUpperCase()}
-                        {trackedOrder.mpesa_receipt && ` • Ref: ${trackedOrder.mpesa_receipt}`}
-                        {trackedOrder.rider_name && ` • Rider: ${trackedOrder.rider_name}`}
+                      </h2>
+                      <p className="mt-1 text-xs text-[#57534E]">
+                        Drop-off: {trackedOrder.delivery_address}
+                        {trackedOrder.rider_name ? ` · Rider: ${trackedOrder.rider_name}` : ""}
                       </p>
                     </div>
+
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setTicketOpen((v) => !v)}
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E6E4DD] px-2.5 text-xs font-semibold text-[#57534E] transition hover:border-[#CFCBC1] hover:text-[#141413]"
                       >
-                        <LifeBuoy className="h-3.5 w-3.5 text-orange-500" /> Help
+                        <LifeBuoy className="h-3.5 w-3.5 text-[#C84B31]" />
+                        Support
                       </button>
                       <div className="text-right">
-                        <p className="text-lg font-extrabold text-slate-900">
+                        <p className="font-mono text-base font-bold tabular-nums text-[#141413]">
                           KES {trackedOrder.total_kes.toLocaleString()}
                         </p>
-                        <p className="text-xs text-emerald-600">Paid &amp; Emailed</p>
+                        <p className="text-[11px] text-[#0D4A45]">
+                          {trackedOrder.mpesa_receipt ? `Ref ${trackedOrder.mpesa_receipt}` : "Paid"}
+                        </p>
                       </div>
                     </div>
                   </div>
 
+                  {/* Connected 5-Stage FSM Progress Bar */}
                   <div className="grid grid-cols-5 gap-2">
-                    {ORDER_STEPS.map((st, i) => {
+                    {ORDER_STEPS.map((st, idx) => {
                       const curIdx = ORDER_STEPS.findIndex((x) => x.key === trackedOrder.status);
-                      const done = i <= curIdx;
+                      const completed = idx < curIdx || trackedOrder.status === "DELIVERED";
+                      const active = idx === curIdx && trackedOrder.status !== "DELIVERED";
                       return (
-                        <div key={st.key} className="text-center">
-                          <div
-                            className={`h-2 rounded-full transition ${
-                              done ? "bg-emerald-600" : "bg-slate-200"
-                            }`}
-                          />
+                        <div key={st.key} className="space-y-2">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                                completed
+                                  ? "bg-[#0D4A45] text-white"
+                                  : active
+                                  ? "bg-[#C84B31] text-white ring-4 ring-[#FDF1EE]"
+                                  : "border border-[#D9D6CD] bg-[#F6F5F1] text-[#8A857E]"
+                              }`}
+                            >
+                              {completed ? <Check className="h-3 w-3" /> : idx + 1}
+                            </span>
+                            <div
+                              className={`h-0.5 flex-1 rounded-full ${
+                                idx < curIdx ? "bg-[#0D4A45]" : "bg-[#E6E4DD]"
+                              }`}
+                            />
+                          </div>
                           <p
-                            className={`mt-1.5 text-[11px] font-bold ${
-                              done ? "text-emerald-700" : "text-slate-400"
+                            className={`text-[11px] font-semibold ${
+                              completed || active ? "text-[#141413]" : "text-[#8A857E]"
                             }`}
                           >
                             {st.label}
@@ -532,16 +601,19 @@ export default function CustomerPortal({
                     ]}
                     deliveryAddress={trackedOrder.delivery_address}
                     riderPos={riderCoords}
+                    heightClass="h-72"
                   />
 
                   {ticketOpen && (
-                    <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 space-y-2">
-                      <p className="text-xs font-bold text-orange-950">Report an Issue With This Order</p>
-                      <div className="flex flex-wrap gap-2">
+                    <div className="space-y-3 rounded-xl border border-[#F5CFC6] bg-[#FDF1EE]/70 p-4">
+                      <p className="text-xs font-bold text-[#141413]">
+                        Log an Order-Linked Support Ticket
+                      </p>
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <select
                           value={ticketCat}
                           onChange={(e) => setTicketCat(e.target.value)}
-                          className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                          className="rounded-lg border border-[#E6E4DD] bg-white px-3 py-2 text-xs font-medium text-[#141413] outline-none"
                         >
                           <option>Late Delivery</option>
                           <option>Missing Item</option>
@@ -552,36 +624,46 @@ export default function CustomerPortal({
                           type="text"
                           value={ticketText}
                           onChange={(e) => setTicketText(e.target.value)}
-                          placeholder="Describe your issue..."
-                          className="flex-1 rounded-lg border border-orange-200 bg-white px-3 py-1.5 text-xs"
+                          placeholder="Briefly describe the issue..."
+                          className="flex-1 rounded-lg border border-[#E6E4DD] bg-white px-3 py-2 text-xs text-[#141413] outline-none focus:border-[#0D4A45]"
                         />
                         <button
                           type="button"
                           onClick={() => void submitSupportTicket(trackedOrder.id)}
-                          className="rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white"
+                          className="rounded-lg bg-[#C84B31] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#AD3C25]"
                         >
-                          Submit Ticket
+                          Submit
                         </button>
                       </div>
                     </div>
                   )}
+
                   {ticketMsg && (
-                    <p className="rounded-xl bg-teal-50 p-3 text-xs font-semibold text-teal-800">
+                    <p className="rounded-xl border border-[#CFE3E1] bg-[#EAF3F2] px-3.5 py-2.5 text-xs font-medium text-[#0B2F2C]">
                       {ticketMsg}
                     </p>
                   )}
 
-                  <div className="rounded-2xl bg-slate-50 p-4">
-                    <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Order Items
-                    </h4>
-                    <div className="space-y-1.5 text-sm">
+                  {/* Receipt Ledger */}
+                  <div className="rounded-xl border border-[#EFECE6] bg-[#FAF9F6] p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A857E]">
+                        Itemized Receipt
+                      </h3>
+                      <span className="font-mono text-[10px] text-[#8A857E]">
+                        {(trackedOrder.items || []).length} line item(s)
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#EFECE6] text-xs">
                       {(trackedOrder.items || []).map((it) => (
-                        <div key={it.id} className="flex justify-between">
-                          <span className="text-slate-700">
-                            <strong>{it.quantity}x</strong> {it.item_name}
+                        <div key={it.id} className="flex items-center justify-between py-2">
+                          <span className="text-[#141413]">
+                            <span className="mr-2 font-mono font-semibold text-[#0D4A45]">
+                              {it.quantity}×
+                            </span>
+                            {it.item_name}
                           </span>
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-mono font-medium tabular-nums text-[#141413]">
                             KES {(it.unit_price_kes * it.quantity).toLocaleString()}
                           </span>
                         </div>
@@ -589,38 +671,49 @@ export default function CustomerPortal({
                     </div>
                   </div>
 
+                  {/* Verified Post-Delivery Review */}
                   {trackedOrder.status === "DELIVERED" && (
-                    <div className="rounded-2xl bg-amber-50 p-4">
-                      <p className="text-xs font-bold text-amber-900">Rate your delivery</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <select
-                          value={ratingVal}
-                          onChange={(e) => setRatingVal(Number(e.target.value))}
-                          className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold"
-                        >
-                          {[5, 4, 3, 2, 1].map((n) => (
-                            <option key={n} value={n}>
-                              {n} Stars
-                            </option>
+                    <div className="rounded-xl border border-[#E6E4DD] bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-[#141413]">Rate Your Delivery</p>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => setRatingVal(n)}
+                              aria-label={`Rate ${n} stars`}
+                              className="p-0.5 transition hover:scale-110"
+                            >
+                              <Star
+                                className={`h-4 w-4 ${
+                                  n <= ratingVal
+                                    ? "fill-amber-400 text-amber-400"
+                                    : "text-[#D9D6CD]"
+                                }`}
+                              />
+                            </button>
                           ))}
-                        </select>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                         <input
                           type="text"
-                          placeholder="How was the food?"
+                          placeholder="Share a quick note on food temperature or delivery speed..."
                           value={ratingComment}
                           onChange={(e) => setRatingComment(e.target.value)}
-                          className="flex-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs"
+                          className="flex-1 rounded-lg border border-[#D9D6CD] px-3 py-2 text-xs text-[#141413] outline-none focus:border-[#0D4A45]"
                         />
                         <button
                           type="button"
                           onClick={() => void submitReview(trackedOrder.id)}
-                          className="rounded-lg bg-amber-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
+                          className="rounded-lg bg-[#0D4A45] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#093834]"
                         >
-                          Submit
+                          Post Review
                         </button>
                       </div>
                       {reviewMsg && (
-                        <p className="mt-2 text-xs font-semibold text-amber-800">{reviewMsg}</p>
+                        <p className="mt-2 text-xs font-medium text-[#0D4A45]">{reviewMsg}</p>
                       )}
                     </div>
                   )}
@@ -629,53 +722,90 @@ export default function CustomerPortal({
             </div>
           )}
         </div>
-      ) : (
+      ) : !selectedRest ? (
+        /* Storefront Discovery View */
         <div className="space-y-8">
-          {!selectedRest && (
-            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-700 px-6 py-10 text-white shadow-lg sm:px-10">
-              <div className="relative z-10 max-w-xl">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
-                  <MapPin className="h-3.5 w-3.5 text-amber-300" /> Delivering across Tudor &amp; Mombasa
-                </span>
-                <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  Coastal meals delivered hot to your door.
-                </h2>
-                <p className="mt-2 text-sm text-teal-100">
-                  Order fresh biryani, pilau, shawarma, and cold drinks from your favorite local kitchens with instant M-Pesa or Card checkout.
+          <section className="flex flex-col justify-between gap-5 border-b border-[#E6E4DD] pb-7 md:flex-row md:items-end">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#0D4A45]">
+                <MapPin className="h-3.5 w-3.5 text-[#C84B31]" />
+                Tudor · Mombasa Island
+              </div>
+              <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#141413] sm:text-4xl">
+                Coastal kitchens, delivered hot.
+              </h1>
+              <p className="mt-2 text-sm text-[#57534E]">
+                Fresh biryani, Swahili grills, and cold drinks sorted by PostGIS proximity with
+                instant M-Pesa Express checkout.
+              </p>
+            </div>
+
+            <div className="w-full md:w-80">
+              <div className="flex items-center rounded-xl border border-[#D9D6CD] bg-white px-3.5 py-2.5 transition focus-within:border-[#0D4A45] focus-within:ring-2 focus-within:ring-[#0D4A45]/15">
+                <Search className="h-4 w-4 shrink-0 text-[#8A857E]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search biryani, shawarma, kitchens..."
+                  className="w-full bg-transparent px-2.5 text-sm text-[#141413] outline-none placeholder:text-[#A39E95]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="rounded-md p-0.5 text-[#8A857E] hover:bg-[#F6F5F1] hover:text-[#141413]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-[0.08em] text-[#57534E]">
+                Nearby Open Kitchens
+              </h2>
+              <span className="font-mono text-xs tabular-nums text-[#8A857E]">
+                {filteredRestaurants.length} available
+              </span>
+            </div>
+
+            {loadingRestaurants ? (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="overflow-hidden rounded-2xl border border-[#E6E4DD] bg-white"
+                  >
+                    <div className="aspect-[16/10] animate-pulse bg-[#EAE8E1]" />
+                    <div className="space-y-2.5 p-4">
+                      <div className="h-4 w-2/3 animate-pulse rounded bg-[#EAE8E1]" />
+                      <div className="h-3 w-1/3 animate-pulse rounded bg-[#F1EFEA]" />
+                      <div className="h-3 w-full animate-pulse rounded bg-[#F1EFEA]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredRestaurants.length === 0 ? (
+              <div className="rounded-2xl border border-[#E6E4DD] bg-white px-6 py-12 text-center">
+                <Store className="mx-auto h-8 w-8 text-[#B5B0A6]" />
+                <p className="mt-3 text-sm font-semibold text-[#141413]">
+                  No kitchens match "{searchQuery}"
                 </p>
-                <div className="mt-5 flex items-center rounded-full bg-white p-1.5 shadow-md">
-                  <Search className="ml-3 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search biryani, shawarma, restaurants..."
-                    className="w-full bg-transparent px-3 py-1.5 text-sm text-slate-900 outline-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="mr-2 rounded-full p-1 text-slate-400 hover:bg-slate-100"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="mt-3 text-xs font-semibold text-[#0D4A45] underline-offset-4 hover:underline"
+                >
+                  Clear search filter
+                </button>
               </div>
-            </section>
-          )}
-
-          {!selectedRest ? (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-extrabold text-slate-900">Popular Kitchens Near You</h2>
-                <span className="text-xs font-semibold text-slate-500">
-                  {filteredRestaurants.length} open now
-                </span>
-              </div>
-
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredRestaurants.map((r) => (
                   <button
                     key={r.id}
@@ -683,247 +813,347 @@ export default function CustomerPortal({
                     onClick={() => {
                       setSelectedRest(r);
                       setSelectedCategory("All");
+                      setSearchQuery("");
                     }}
-                    className="group overflow-hidden rounded-3xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#E6E4DD] bg-white text-left transition hover:border-[#B9B4A9]"
                   >
-                    <div className="relative h-44 w-full overflow-hidden bg-slate-200">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#EAE8E1]">
                       <img
                         src={
                           r.banner_url ||
-                          "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80"
+                          "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80"
                         }
                         alt={r.name}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                       />
-                      <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-lg bg-white/95 px-2 py-1 font-mono text-[11px] font-semibold tabular-nums text-[#141413] shadow-sm backdrop-blur">
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                         {r.avg_rating.toFixed(1)}
                       </div>
                     </div>
-                    <div className="p-5">
-                      <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-teal-700">
-                        {r.name}
-                      </h3>
-                      <p className="mt-0.5 text-xs font-medium text-slate-500">{r.cuisine_type}</p>
-                      <p className="mt-2 line-clamp-2 text-xs text-slate-600">{r.description}</p>
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-slate-600">
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-base font-bold text-[#141413] transition group-hover:text-[#0D4A45]">
+                            {r.name}
+                          </h3>
+                        </div>
+                        <p className="mt-0.5 text-xs font-medium text-[#8A857E]">{r.cuisine_type}</p>
+                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                          {r.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[#EFECE6] pt-3 font-mono text-[11px] tabular-nums text-[#57534E]">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-teal-600" /> 15–25 min
+                          <Clock className="h-3 w-3 text-[#0D4A45]" />
+                          15–25 min
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-orange-500" />
+                        <span>
                           {r.distance_meters != null
                             ? `${(r.distance_meters / 1000).toFixed(1)} km`
                             : r.city}
                         </span>
-                        <span className="text-teal-700">KES {r.delivery_fee_kes} delivery</span>
+                        <span className="font-semibold text-[#141413]">
+                          KES {r.delivery_fee_kes}
+                        </span>
                       </div>
                     </div>
                   </button>
                 ))}
               </div>
-            </section>
-          ) : (
-            <section className="space-y-6">
-              <button
-                type="button"
-                onClick={() => setSelectedRest(null)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-              >
-                <ArrowLeft className="h-4 w-4" /> All Restaurants
-              </button>
+            )}
+          </section>
+        </div>
+      ) : (
+        /* Restaurant Menu View */
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedRest(null);
+                setSearchQuery("");
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-white px-3.5 text-xs font-semibold text-[#141413] transition hover:border-[#CFCBC1]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              All Kitchens
+            </button>
+          </div>
 
-              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                <div className="relative h-48 w-full bg-slate-200 sm:h-56">
-                  <img
-                    src={
-                      selectedRest.banner_url ||
-                      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80"
-                    }
-                    alt={selectedRest.name}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-5 left-6 right-6 flex flex-wrap items-end justify-between gap-3 text-white">
-                    <div>
-                      <h2 className="text-2xl font-extrabold sm:text-3xl">{selectedRest.name}</h2>
-                      <p className="mt-1 text-xs text-slate-200 sm:text-sm">
-                        {selectedRest.street_address} &bull; {selectedRest.cuisine_type}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs font-bold">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 backdrop-blur">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                        {selectedRest.avg_rating.toFixed(1)}
-                      </span>
-                      <span className="rounded-full bg-white/20 px-3 py-1 backdrop-blur">
-                        Delivery KES {selectedRest.delivery_fee_kes}
-                      </span>
-                    </div>
-                  </div>
+          {/* Crisp Split Restaurant Header */}
+          <div className="overflow-hidden rounded-2xl border border-[#E6E4DD] bg-white">
+            <div className="h-40 w-full bg-[#EAE8E1] sm:h-48">
+              <img
+                src={
+                  selectedRest.banner_url ||
+                  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80"
+                }
+                alt={selectedRest.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-end sm:p-6">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#EAF3F2] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#0D4A45]">
+                    {selectedRest.cuisine_type}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#141413]">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {selectedRest.avg_rating.toFixed(1)}
+                  </span>
+                </div>
+                <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#141413]">
+                  {selectedRest.name}
+                </h1>
+                <p className="mt-1 text-xs text-[#57534E]">
+                  {selectedRest.street_address} · {selectedRest.description}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-4 border-t border-[#EFECE6] pt-3 font-mono text-xs tabular-nums text-[#57534E] sm:border-t-0 sm:pt-0">
+                <div>
+                  <span className="block text-[10px] uppercase text-[#8A857E]">Est. Time</span>
+                  <span className="font-semibold text-[#141413]">15–25 min</span>
+                </div>
+                <div className="h-6 w-px bg-[#E6E4DD]" />
+                <div>
+                  <span className="block text-[10px] uppercase text-[#8A857E]">Delivery</span>
+                  <span className="font-semibold text-[#141413]">
+                    KES {selectedRest.delivery_fee_kes}
+                  </span>
                 </div>
               </div>
+            </div>
+          </div>
 
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((cat) => {
-                  const Icon = cat.icon;
-                  const active = selectedCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
-                        active
-                          ? "bg-teal-700 text-white shadow-sm"
-                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" /> {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Sticky Category & Dish Filter Bar */}
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                      active
+                        ? "bg-[#141413] text-white"
+                        : "border border-[#E6E4DD] bg-white text-[#57534E] hover:border-[#CFCBC1] hover:text-[#141413]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
 
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredMenu.map((m) => {
-                  const qty = getQtyInCart(m.id);
-                  return (
-                    <div
-                      key={m.id}
-                      className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-                    >
+            <div className="flex items-center rounded-xl border border-[#D9D6CD] bg-white px-3 py-1.5 sm:w-64">
+              <Search className="h-3.5 w-3.5 text-[#8A857E]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter this menu..."
+                className="w-full bg-transparent px-2 text-xs text-[#141413] outline-none placeholder:text-[#A39E95]"
+              />
+            </div>
+          </div>
+
+          {/* Wolt-Style Horizontal Menu Rows */}
+          {loadingMenu ? (
+            <div className="grid gap-3.5 md:grid-cols-2">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="flex h-32 animate-pulse items-center justify-between rounded-2xl border border-[#E6E4DD] bg-white p-4"
+                >
+                  <div className="w-2/3 space-y-2">
+                    <div className="h-3 w-20 rounded bg-[#F1EFEA]" />
+                    <div className="h-4 w-40 rounded bg-[#EAE8E1]" />
+                    <div className="h-3 w-full rounded bg-[#F1EFEA]" />
+                  </div>
+                  <div className="h-24 w-24 rounded-xl bg-[#EAE8E1]" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3.5 md:grid-cols-2">
+              {filteredMenu.map((m) => {
+                const qty = getQtyInCart(m.id);
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex items-stretch justify-between gap-4 rounded-2xl border bg-white p-4 transition ${
+                      !m.in_stock
+                        ? "border-[#EAE8E1] opacity-60"
+                        : qty > 0
+                        ? "border-[#0D4A45] ring-1 ring-[#0D4A45]/20"
+                        : "border-[#E6E4DD] hover:border-[#CFCBC1]"
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div>
-                        <div className="relative h-40 w-full bg-slate-100">
-                          <img
-                            src={
-                              resolveImageUrl(m.image_url) ||
-                              "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80"
-                            }
-                            alt={m.name}
-                            className="h-full w-full object-cover"
-                          />
-                          {!m.in_stock && (
-                            <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-extrabold uppercase tracking-wider text-white">
-                              Sold Out
-                            </span>
-                          )}
-                        </div>
-                        <div className="p-4">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                            {m.category}
-                          </p>
-                          <h3 className="mt-0.5 text-base font-bold text-slate-900">{m.name}</h3>
-                          <p className="mt-1 line-clamp-2 text-xs text-slate-500">
-                            {m.description}
-                          </p>
-                        </div>
+                        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#8A857E]">
+                          {m.category}
+                        </span>
+                        <h3 className="mt-0.5 text-sm font-bold text-[#141413]">{m.name}</h3>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                          {m.description}
+                        </p>
                       </div>
-
-                      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
-                        <span className="text-base font-extrabold text-slate-900">
+                      <div className="mt-3 flex items-center gap-2">
+                        <span className="font-mono text-sm font-bold tabular-nums text-[#141413]">
                           KES {m.price_kes.toLocaleString()}
                         </span>
-
-                        {qty > 0 ? (
-                          <div className="flex items-center gap-2 rounded-full bg-teal-50 p-1 ring-1 ring-teal-200">
-                            <button
-                              type="button"
-                              onClick={() => updateQty(m.id, -1)}
-                              className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-teal-800 shadow-sm hover:bg-teal-100"
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="min-w-[20px] text-center text-xs font-extrabold text-teal-900">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(m.id, 1)}
-                              className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-700 text-white shadow-sm hover:bg-teal-800"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!m.in_stock}
-                            onClick={() => addToCart(m)}
-                            className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-orange-600 disabled:bg-slate-300"
-                          >
-                            <Plus className="h-3.5 w-3.5" /> Add
-                          </button>
+                        {!m.in_stock && (
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-stone-600">
+                            Sold Out
+                          </span>
                         )}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </section>
+
+                    <div className="relative h-24 w-24 shrink-0 self-center">
+                      <img
+                        src={
+                          resolveImageUrl(m.image_url) ||
+                          "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80"
+                        }
+                        alt={m.name}
+                        className="h-full w-full rounded-xl border border-[#EFECE6] object-cover"
+                      />
+
+                      {m.in_stock && (
+                        <div className="absolute -bottom-2 -right-2">
+                          {qty > 0 ? (
+                            <div className="flex items-center gap-1 rounded-xl border border-[#0D4A45] bg-[#0D4A45] p-0.5 text-white shadow-md">
+                              <button
+                                type="button"
+                                onClick={() => updateQty(m.id, -1)}
+                                aria-label="Decrease quantity"
+                                className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/15"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <span className="min-w-[18px] text-center font-mono text-xs font-bold tabular-nums">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQty(m.id, 1)}
+                                aria-label="Increase quantity"
+                                className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/15"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => addToCart(m)}
+                              aria-label={`Add ${m.name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E6E4DD] bg-white text-[#141413] shadow-md transition hover:border-[#0D4A45] hover:bg-[#0D4A45] hover:text-white"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
+        </div>
+      )}
+
+      {/* Floating Bottom Basket Bar (When Items Exist & Drawer Closed) */}
+      {activeTab === "browse" && cartCount > 0 && !cartOpen && (
+        <div className="fixed bottom-5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="flex w-full items-center justify-between rounded-2xl bg-[#141413] px-5 py-3.5 text-white shadow-xl ring-1 ring-white/10 transition hover:bg-[#262523]"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-6 min-w-[24px] items-center justify-center rounded-lg bg-[#C84B31] px-1.5 font-mono text-xs font-bold tabular-nums">
+                {cartCount}
+              </span>
+              <span className="text-sm font-semibold">View Basket</span>
+            </div>
+            <span className="font-mono text-sm font-bold tabular-nums">
+              KES {total.toLocaleString()}
+            </span>
+          </button>
         </div>
       )}
 
       {/* Slide-Over Basket Drawer */}
       {cartOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/40 backdrop-blur-xs">
-          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="h-5 w-5 text-orange-500" />
-                <h2 className="text-lg font-extrabold text-slate-900">Your Basket</h2>
+        <div className="fixed inset-0 z-40 flex justify-end bg-[#141413]/45 backdrop-blur-sm">
+          <div className="flex h-full w-full max-w-md flex-col border-l border-[#E6E4DD] bg-white">
+            <div className="flex items-center justify-between border-b border-[#EFECE6] px-6 py-4">
+              <div>
+                <h2 className="text-base font-extrabold text-[#141413]">Your Basket</h2>
+                {cartRest && (
+                  <p className="text-xs text-[#57534E]">From {cartRest.name}</p>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
+                aria-label="Close basket"
+                className="rounded-lg p-1.5 text-[#57534E] transition hover:bg-[#F6F5F1] hover:text-[#141413]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto px-6 py-5">
               {cart.length === 0 ? (
-                <div className="py-16 text-center">
-                  <ShoppingBag className="mx-auto h-12 w-12 text-slate-300" />
-                  <p className="mt-3 text-sm font-semibold text-slate-700">Your basket is empty</p>
+                <div className="py-20 text-center">
+                  <ShoppingBag className="mx-auto h-10 w-10 text-[#CFCBC1]" />
+                  <p className="mt-3 text-sm font-semibold text-[#141413]">Your basket is empty</p>
+                  <p className="mt-1 text-xs text-[#8A857E]">
+                    Add dishes from any Mombasa kitchen to start checkout.
+                  </p>
                 </div>
               ) : (
-                <div className="space-y-5">
-                  {cartRest && (
-                    <div className="rounded-2xl bg-slate-50 p-3 text-xs font-semibold text-slate-700">
-                      Ordering from <strong className="text-teal-800">{cartRest.name}</strong>
-                    </div>
-                  )}
-
-                  <div className="space-y-3">
+                <div className="space-y-6">
+                  <div className="divide-y divide-[#EFECE6]">
                     {cart.map((c) => (
-                      <div
-                        key={c.item.id}
-                        className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3"
-                      >
-                        <div>
-                          <p className="text-sm font-bold text-slate-900">{c.item.name}</p>
-                          <p className="text-xs text-slate-500">
+                      <div key={c.item.id} className="flex items-center justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#141413]">
+                            {c.item.name}
+                          </p>
+                          <p className="font-mono text-xs tabular-nums text-[#8A857E]">
                             KES {c.item.price_kes.toLocaleString()} each
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-1">
                           <button
                             type="button"
                             onClick={() => updateQty(c.item.id, -1)}
-                            className="rounded-full bg-slate-100 p-1.5 hover:bg-slate-200"
+                            className="flex h-6 w-6 items-center justify-center rounded-lg bg-white text-[#141413] shadow-sm hover:bg-[#F6F5F1]"
                           >
-                            <Minus className="h-3.5 w-3.5" />
+                            <Minus className="h-3 w-3" />
                           </button>
-                          <span className="w-5 text-center text-sm font-bold">{c.quantity}</span>
+                          <span className="w-5 text-center font-mono text-xs font-bold tabular-nums">
+                            {c.quantity}
+                          </span>
                           <button
                             type="button"
                             onClick={() => updateQty(c.item.id, 1)}
-                            className="rounded-full bg-slate-100 p-1.5 hover:bg-slate-200"
+                            className="flex h-6 w-6 items-center justify-center rounded-lg bg-white text-[#141413] shadow-sm hover:bg-[#F6F5F1]"
                           >
-                            <Plus className="h-3.5 w-3.5" />
+                            <Plus className="h-3 w-3" />
                           </button>
                         </div>
                       </div>
@@ -931,87 +1161,99 @@ export default function CustomerPortal({
                   </div>
 
                   {/* Delivery Address */}
-                  <label className="block">
-                    <span className="text-xs font-bold text-slate-700">Delivery Address</span>
-                    <div className="mt-1 flex items-center rounded-xl border border-slate-300 px-3 py-2">
-                      <MapPin className="mr-2 h-4 w-4 text-slate-400" />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
+                      Delivery Address
+                    </label>
+                    <div className="flex items-center rounded-xl border border-[#D9D6CD] px-3 py-2.5 focus-within:border-[#0D4A45]">
+                      <MapPin className="mr-2 h-4 w-4 shrink-0 text-[#C84B31]" />
                       <input
                         type="text"
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        className="w-full text-sm outline-none"
+                        className="w-full text-xs text-[#141413] outline-none"
                       />
                     </div>
-                  </label>
+                  </div>
 
-                  {/* Payment Method Selector (M-Pesa Daraja + Tokenized Card per Proposal) */}
+                  {/* Payment Rail Selector */}
                   <div>
-                    <span className="text-xs font-bold text-slate-700">Payment Method</span>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    <span className="mb-1.5 block text-xs font-semibold text-[#141413]">
+                      Payment Method
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={() => setPayMethod("mpesa")}
-                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
                           payMethod === "mpesa"
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                            : "border-slate-200 text-slate-600"
+                            ? "border-[#0D4A45] bg-[#EAF3F2] text-[#0D4A45]"
+                            : "border-[#E6E4DD] text-[#57534E] hover:border-[#CFCBC1]"
                         }`}
                       >
-                        <Smartphone className="h-4 w-4" /> M-Pesa Express
+                        <Smartphone className="h-3.5 w-3.5" />
+                        M-Pesa Express
                       </button>
                       <button
                         type="button"
                         onClick={() => setPayMethod("card")}
-                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold ${
+                        className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
                           payMethod === "card"
-                            ? "border-teal-600 bg-teal-50 text-teal-800"
-                            : "border-slate-200 text-slate-600"
+                            ? "border-[#0D4A45] bg-[#EAF3F2] text-[#0D4A45]"
+                            : "border-[#E6E4DD] text-[#57534E] hover:border-[#CFCBC1]"
                         }`}
                       >
-                        <CreditCard className="h-4 w-4" /> Card (Test Mode)
+                        <CreditCard className="h-3.5 w-3.5" />
+                        Card (Test Mode)
                       </button>
                     </div>
                   </div>
 
                   {payMethod === "mpesa" ? (
-                    <label className="block">
-                      <span className="text-xs font-bold text-slate-700">Safaricom M-Pesa Number</span>
-                      <div className="mt-1 flex items-center rounded-xl border border-slate-300 px-3 py-2">
-                        <Phone className="mr-2 h-4 w-4 text-emerald-600" />
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
+                        Safaricom M-Pesa Number
+                      </label>
+                      <div className="flex items-center rounded-xl border border-[#D9D6CD] px-3 py-2.5 focus-within:border-[#0D4A45]">
+                        <Phone className="mr-2 h-4 w-4 text-[#0D4A45]" />
                         <input
                           type="tel"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="0722123456"
-                          className="w-full text-sm outline-none"
+                          className="w-full font-mono text-xs text-[#141413] outline-none"
                         />
                       </div>
-                    </label>
+                    </div>
                   ) : (
                     <div className="grid grid-cols-3 gap-2">
-                      <label className="col-span-2 block">
-                        <span className="text-xs font-bold text-slate-700">Test Card Number</span>
+                      <div className="col-span-2">
+                        <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
+                          Test Card Number
+                        </label>
                         <input
                           type="text"
                           value={cardNumber}
                           onChange={(e) => setCardNumber(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          className="w-full rounded-xl border border-[#D9D6CD] px-3 py-2.5 font-mono text-xs text-[#141413] outline-none focus:border-[#0D4A45]"
                         />
-                      </label>
-                      <label className="block">
-                        <span className="text-xs font-bold text-slate-700">Expiry</span>
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
+                          Expiry
+                        </label>
                         <input
                           type="text"
                           value={cardExpiry}
                           onChange={(e) => setCardExpiry(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                          className="w-full rounded-xl border border-[#D9D6CD] px-3 py-2.5 font-mono text-xs text-[#141413] outline-none focus:border-[#0D4A45]"
                         />
-                      </label>
+                      </div>
                     </div>
                   )}
 
                   {cartError && (
-                    <div className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
+                    <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
                       {cartError}
                     </div>
                   )}
@@ -1020,19 +1262,21 @@ export default function CustomerPortal({
             </div>
 
             {cart.length > 0 && (
-              <div className="border-t border-slate-200 bg-slate-50 p-6">
-                <div className="mb-4 space-y-1.5 text-sm">
-                  <div className="flex justify-between text-slate-600">
+              <div className="border-t border-[#EFECE6] bg-[#FAF9F6] px-6 py-5">
+                <div className="mb-4 space-y-1.5 text-xs">
+                  <div className="flex justify-between text-[#57534E]">
                     <span>Subtotal</span>
-                    <span>KES {subtotal.toLocaleString()}</span>
+                    <span className="font-mono tabular-nums">KES {subtotal.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex justify-between text-[#57534E]">
                     <span>Delivery Fee</span>
-                    <span>KES {deliveryFee.toLocaleString()}</span>
+                    <span className="font-mono tabular-nums">
+                      KES {deliveryFee.toLocaleString()}
+                    </span>
                   </div>
-                  <div className="flex justify-between pt-2 text-base font-extrabold text-slate-900">
-                    <span>Total to Pay</span>
-                    <span>KES {total.toLocaleString()}</span>
+                  <div className="flex justify-between border-t border-[#E6E4DD] pt-2.5 text-sm font-bold text-[#141413]">
+                    <span>Total Due</span>
+                    <span className="font-mono tabular-nums">KES {total.toLocaleString()}</span>
                   </div>
                 </div>
 
@@ -1040,7 +1284,7 @@ export default function CustomerPortal({
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleCheckout()}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D4A45] py-3 text-sm font-semibold text-white transition hover:bg-[#093834] disabled:opacity-60"
                 >
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -1050,11 +1294,16 @@ export default function CustomerPortal({
                     <Smartphone className="h-4 w-4" />
                   )}
                   {submitting
-                    ? "Processing..."
+                    ? "Initiating Payment..."
                     : payMethod === "card"
-                    ? `Pay KES ${total.toLocaleString()} with Card`
-                    : `Pay KES ${total.toLocaleString()} with M-Pesa`}
+                    ? `Pay KES ${total.toLocaleString()} by Card`
+                    : `Pay KES ${total.toLocaleString()} via M-Pesa`}
                 </button>
+
+                <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] text-[#8A857E]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#0D4A45]" />
+                  Kenya DPA (2019) PII-protected checkout
+                </p>
               </div>
             )}
           </div>
@@ -1063,44 +1312,44 @@ export default function CustomerPortal({
 
       {/* Blocking Payment Confirmation Modal */}
       {paymentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/55 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-[#E6E4DD] bg-white p-6 text-center shadow-xl">
             {paymentModal.status === "WAITING" && (
               <>
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                  <Loader2 className="h-7 w-7 animate-spin" />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF3F2] text-[#0D4A45]">
+                  <Loader2 className="h-6 w-6 animate-spin" />
                 </div>
-                <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-                  Complete M-Pesa Payment
+                <h3 className="mt-4 text-lg font-extrabold text-[#141413]">
+                  Awaiting M-Pesa Authorization
                 </h3>
-                <p className="mt-1 text-sm font-bold text-emerald-700">
-                  KES {paymentModal.amount.toLocaleString()} &bull; {paymentModal.phone}
+                <p className="mt-1 font-mono text-xs font-semibold tabular-nums text-[#0D4A45]">
+                  KES {paymentModal.amount.toLocaleString()} · {paymentModal.phone}
                 </p>
-                <p className="mt-3 rounded-2xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+                <p className="mt-3 rounded-xl border border-[#EFECE6] bg-[#FAF9F6] p-3.5 text-xs leading-relaxed text-[#57534E]">
                   {paymentModal.message}
                 </p>
-                <div className="mt-5 space-y-2.5">
+                <div className="mt-5 space-y-2">
                   <button
                     type="button"
                     disabled={checkingStatus}
                     onClick={() => void checkPaymentStatus(paymentModal.checkoutRequestId)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-700"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D4A45] py-2.5 text-xs font-semibold text-white transition hover:bg-[#093834]"
                   >
-                    {checkingStatus && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Verify M-Pesa Payment
+                    {checkingStatus && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Verify Payment Status
                   </button>
                   <button
                     type="button"
                     disabled={checkingStatus}
                     onClick={() => void approveSimulated()}
-                    className="w-full rounded-xl bg-amber-50 py-2.5 text-xs font-bold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+                    className="w-full rounded-xl border border-amber-200 bg-amber-50 py-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100"
                   >
-                    Sandbox Delayed? Complete via Sandbox Test Callback
+                    Complete via Sandbox Test Callback
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentModal(null)}
-                    className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                    className="w-full rounded-xl border border-[#E6E4DD] py-2.5 text-xs font-semibold text-[#57534E] transition hover:bg-[#F6F5F1]"
                   >
                     Cancel &amp; Return to Basket
                   </button>
@@ -1110,36 +1359,40 @@ export default function CustomerPortal({
 
             {paymentModal.status === "PAID" && (
               <>
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                  <CheckCircle2 className="h-8 w-8" />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <h3 className="mt-4 text-xl font-extrabold text-slate-900">Order Confirmed!</h3>
+                <h3 className="mt-4 text-lg font-extrabold text-[#141413]">Order Confirmed</h3>
                 {paymentModal.receipt && (
-                  <p className="mt-1 text-sm font-bold text-emerald-700">
-                    Receipt: {paymentModal.receipt}
+                  <p className="mt-1 font-mono text-xs font-semibold text-[#0D4A45]">
+                    Receipt {paymentModal.receipt}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-slate-600">{paymentModal.message}</p>
+                <p className="mt-2 text-xs leading-relaxed text-[#57534E]">
+                  {paymentModal.message}
+                </p>
                 <button
                   type="button"
                   onClick={() => {
                     setPaymentModal(null);
                     onSwitchTab("orders");
                   }}
-                  className="mt-6 w-full rounded-xl bg-teal-700 py-3 text-sm font-bold text-white hover:bg-teal-800"
+                  className="mt-6 w-full rounded-xl bg-[#0D4A45] py-2.5 text-xs font-semibold text-white transition hover:bg-[#093834]"
                 >
-                  Track Live Delivery
+                  Open Live Tracking Map
                 </button>
               </>
             )}
 
             {paymentModal.status === "FAILED" && (
               <>
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-red-600">
-                  <XCircle className="h-8 w-8" />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <XCircle className="h-6 w-6" />
                 </div>
-                <h3 className="mt-4 text-xl font-extrabold text-slate-900">Payment Not Completed</h3>
-                <p className="mt-2 rounded-2xl bg-red-50 p-3 text-xs text-red-700">
+                <h3 className="mt-4 text-lg font-extrabold text-[#141413]">
+                  Payment Not Completed
+                </h3>
+                <p className="mt-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
                   {paymentModal.message}
                 </p>
                 <button
@@ -1148,9 +1401,9 @@ export default function CustomerPortal({
                     setPaymentModal(null);
                     setCartOpen(true);
                   }}
-                  className="mt-5 w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white hover:bg-slate-800"
+                  className="mt-5 w-full rounded-xl bg-[#141413] py-2.5 text-xs font-semibold text-white transition hover:bg-[#292826]"
                 >
-                  Try Again
+                  Return to Basket
                 </button>
               </>
             )}
