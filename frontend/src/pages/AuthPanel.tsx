@@ -1,5 +1,7 @@
 import {
   ArrowRight,
+  Check,
+  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
@@ -7,8 +9,9 @@ import {
   ShieldCheck,
   Smartphone,
   X,
+  XCircle,
 } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { PwaniBiteLogo } from "../components/GlovoIllustrations";
 import { useAppStore } from "../store/useAppStore";
@@ -39,10 +42,12 @@ export default function AuthPanel({
   const setAuth = useAppStore((s) => s.setAuth);
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("student@tumfds.ac.ke");
-  const [phone, setPhone] = useState("712345678");
-  const [password, setPassword] = useState("Password123!");
+  const [email, setEmail] = useState(initialMode === "login" ? "student@tumfds.ac.ke" : "");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState(initialMode === "login" ? "Password123!" : "");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [role, setRole] = useState<UserRole>(initialRole);
   const [dpaAccepted, setDpaAccepted] = useState(true);
   const [error, setError] = useState("");
@@ -57,6 +62,50 @@ export default function AuthPanel({
     };
   }, [isModal]);
 
+  const switchMode = (nextMode: "login" | "register") => {
+    setMode(nextMode);
+    setError("");
+    setConfirmPassword("");
+    if (nextMode === "register") {
+      if (email === "student@tumfds.ac.ke") setEmail("");
+      if (password === "Password123!") setPassword("");
+    } else {
+      if (!email) setEmail("student@tumfds.ac.ke");
+      if (!password) setPassword("Password123!");
+    }
+  };
+
+  const passwordRules = useMemo(
+    () => [
+      { id: "len", label: "At least 8 characters", met: password.length >= 8 },
+      { id: "upper", label: "Uppercase letter (A–Z)", met: /[A-Z]/.test(password) },
+      { id: "lower", label: "Lowercase letter (a–z)", met: /[a-z]/.test(password) },
+      { id: "num", label: "At least one number (0–9)", met: /[0-9]/.test(password) },
+      { id: "sym", label: "Special character (!@#$...)", met: /[^A-Za-z0-9]/.test(password) },
+    ],
+    [password]
+  );
+
+  const metCount = passwordRules.filter((r) => r.met).length;
+  const allPasswordRulesMet = metCount === passwordRules.length;
+  const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
+  const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
+
+  const strengthLabel =
+    metCount === 0
+      ? ""
+      : metCount <= 2
+      ? "Weak"
+      : metCount <= 4
+      ? "Medium"
+      : "Strong";
+
+  const strengthBarColor =
+    metCount <= 2 ? "bg-red-500" : metCount <= 4 ? "bg-[#FFC244]" : "bg-[#00A082]";
+
+  const strengthTextColor =
+    metCount <= 2 ? "text-red-600" : metCount <= 4 ? "text-amber-600" : "text-[#00A082]";
+
   const normalizePhone = (raw: string) => {
     const digits = raw.replace(/\D/g, "");
     if (digits.startsWith("254")) return `0${digits.slice(3)}`;
@@ -67,10 +116,24 @@ export default function AuthPanel({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
-    if (mode === "register" && !dpaAccepted) {
-      setError("Please accept the privacy notice to continue.");
-      return;
+
+    if (mode === "register") {
+      if (!allPasswordRulesMet) {
+        setError(
+          "Your password must be at least 8 characters and include uppercase, lowercase, a number, and a special character."
+        );
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Passwords do not match. Please re-enter your confirmation password.");
+        return;
+      }
+      if (!dpaAccepted) {
+        setError("Please accept the privacy notice to continue.");
+        return;
+      }
     }
+
     setLoading(true);
     try {
       const endpoint = mode === "login" ? "/auth/login" : "/auth/register";
@@ -116,6 +179,9 @@ export default function AuthPanel({
     }
   };
 
+  const registerBlocked =
+    mode === "register" && (!allPasswordRulesMet || !passwordsMatch || !dpaAccepted);
+
   const innerCard = (
     <div className="relative w-full max-w-[440px] rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
       {isModal && onClose && (
@@ -151,10 +217,7 @@ export default function AuthPanel({
       <div className="mb-5 grid grid-cols-2 rounded-full bg-neutral-100 p-1">
         <button
           type="button"
-          onClick={() => {
-            setMode("login");
-            setError("");
-          }}
+          onClick={() => switchMode("login")}
           className={`rounded-full py-2 text-xs font-bold transition ${
             mode === "login" ? "bg-white text-[#1D1D1D] shadow-sm" : "text-[#6E6E6E]"
           }`}
@@ -163,10 +226,7 @@ export default function AuthPanel({
         </button>
         <button
           type="button"
-          onClick={() => {
-            setMode("register");
-            setError("");
-          }}
+          onClick={() => switchMode("register")}
           className={`rounded-full py-2 text-xs font-bold transition ${
             mode === "register" ? "bg-white text-[#1D1D1D] shadow-sm" : "text-[#6E6E6E]"
           }`}
@@ -238,6 +298,7 @@ export default function AuthPanel({
             <input
               type="email"
               required
+              autoComplete="email"
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -252,7 +313,10 @@ export default function AuthPanel({
             <input
               type={showPassword ? "text" : "password"}
               required
-              placeholder="Enter your password"
+              autoComplete={mode === "register" ? "new-password" : "current-password"}
+              placeholder={
+                mode === "register" ? "Create a strong password" : "Enter your password"
+              }
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-xl border border-neutral-300 py-2.5 pl-3.5 pr-10 text-sm text-[#1D1D1D] outline-none transition focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
@@ -266,7 +330,101 @@ export default function AuthPanel({
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
+
+          {/* Live Password Strength Meter & Requirements Checklist on Sign Up */}
+          {mode === "register" && (
+            <div className="mt-2.5 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-3">
+              <div className="mb-2 flex items-center justify-between text-[11px]">
+                <span className="font-bold text-[#6E6E6E]">Password strength</span>
+                {strengthLabel && (
+                  <span className={`font-extrabold ${strengthTextColor}`}>{strengthLabel}</span>
+                )}
+              </div>
+
+              <div className="mb-2.5 grid grid-cols-5 gap-1">
+                {[1, 2, 3, 4, 5].map((segment) => (
+                  <div
+                    key={segment}
+                    className={`h-1.5 rounded-full transition-colors ${
+                      segment <= metCount ? strengthBarColor : "bg-neutral-200"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {passwordRules.map((rule) => (
+                  <li
+                    key={rule.id}
+                    className={`flex items-center gap-1.5 text-[11px] font-medium transition-colors ${
+                      rule.met ? "text-[#00A082]" : "text-[#6E6E6E]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${
+                        rule.met ? "bg-[#00A082] text-white" : "bg-neutral-200 text-neutral-400"
+                      }`}
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                    </span>
+                    <span>{rule.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
+
+        {/* Confirm Password Input + Automatic Live Match Check */}
+        {mode === "register" && (
+          <div>
+            <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">
+              Confirm password
+            </label>
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                required
+                autoComplete="new-password"
+                placeholder="Re-enter your password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className={`w-full rounded-xl border py-2.5 pl-3.5 pr-10 text-sm text-[#1D1D1D] outline-none transition ${
+                  passwordsMismatch
+                    ? "border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
+                    : passwordsMatch
+                    ? "border-[#00A082] bg-[#F2FAF8]/40 focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
+                    : "border-neutral-300 focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((v) => !v)}
+                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#1D1D1D]"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+
+            {passwordsMatch && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#00A082]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Passwords match
+              </p>
+            )}
+            {passwordsMismatch && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-red-600">
+                <XCircle className="h-3.5 w-3.5" />
+                Passwords do not match
+              </p>
+            )}
+          </div>
+        )}
 
         {mode === "register" && (
           <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-[#F2FAF8] p-3 text-[11px] leading-relaxed text-[#1D1D1D]">
@@ -278,7 +436,7 @@ export default function AuthPanel({
             />
             <span>
               <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-[#00A082]" />
-              I agree to PwaniBite&apos;s privacy notice under the{" "}
+              I agree to PwaniBite's privacy notice under the{" "}
               <strong>Kenya Data Protection Act (2019)</strong>. Your phone and address are hidden
               from riders once delivered.
             </span>
@@ -287,8 +445,8 @@ export default function AuthPanel({
 
         <button
           type="submit"
-          disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#00A082] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B] disabled:opacity-60"
+          disabled={loading || registerBlocked}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#00A082] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
