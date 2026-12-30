@@ -78,9 +78,12 @@ export default function CustomerPortal({
 
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loadingRestaurants, setLoadingRestaurants] = useState(true);
+  const [slowLoad, setSlowLoad] = useState(false);
+  const [restaurantsError, setRestaurantsError] = useState("");
   const [selectedRest, setSelectedRest] = useState<Restaurant | null>(null);
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [loadingMenu, setLoadingMenu] = useState(false);
+  const [menuError, setMenuError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [orders, setOrders] = useState<Order[]>([]);
   const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null);
@@ -107,23 +110,66 @@ export default function CustomerPortal({
 
   const loadRestaurants = async () => {
     setLoadingRestaurants(true);
+    setRestaurantsError("");
+    setSlowLoad(false);
+
+    const slowTimer = window.setTimeout(() => setSlowLoad(true), 3500);
+
     try {
-      const res = await api.get<{ restaurants: Restaurant[] }>(
-        "/restaurants?lat=-4.0369&lng=39.6695"
-      );
-      setRestaurants(res.data.restaurants || []);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await api.get<{ restaurants: Restaurant[] }>(
+            "/restaurants?lat=-4.0369&lng=39.6695",
+            { timeout: 25000 }
+          );
+          setRestaurants(res.data.restaurants || []);
+          setRestaurantsError("");
+          return;
+        } catch {
+          if (attempt < 2) {
+            setSlowLoad(true);
+            await new Promise((resolve) => window.setTimeout(resolve, 3000));
+          } else {
+            setRestaurantsError(
+              "We couldn't load nearby kitchens right now. Please check your connection and try again."
+            );
+          }
+        }
+      }
     } finally {
+      window.clearTimeout(slowTimer);
+      setSlowLoad(false);
       setLoadingRestaurants(false);
     }
   };
 
   const loadOrders = async () => {
     if (!user) return;
-    const res = await api.get<{ orders: Order[] }>("/orders");
-    const list = res.data.orders || [];
-    setOrders(list);
-    if (list.length > 0 && !trackedOrderId) {
-      setTrackedOrderId(list[0].id);
+    try {
+      const res = await api.get<{ orders: Order[] }>("/orders", { timeout: 25000 });
+      const list = res.data.orders || [];
+      setOrders(list);
+      if (list.length > 0 && !trackedOrderId) {
+        setTrackedOrderId(list[0].id);
+      }
+    } catch {
+      // retryable from Orders view
+    }
+  };
+
+  const loadMenu = async (restaurantId: string) => {
+    setLoadingMenu(true);
+    setMenuError("");
+    try {
+      const res = await api.get<{ items: MenuItem[] }>(
+        `/restaurants/${restaurantId}/menu`,
+        { timeout: 25000 }
+      );
+      setMenu(res.data.items || []);
+    } catch {
+      setMenuError("Please check your connection and try again.");
+    } finally {
+      setLoadingMenu(false);
     }
   };
 
@@ -134,11 +180,7 @@ export default function CustomerPortal({
 
   useEffect(() => {
     if (!selectedRest) return;
-    setLoadingMenu(true);
-    api
-      .get<{ items: MenuItem[] }>(`/restaurants/${selectedRest.id}/menu`)
-      .then((res) => setMenu(res.data.items || []))
-      .finally(() => setLoadingMenu(false));
+    void loadMenu(selectedRest.id);
   }, [selectedRest]);
 
   // Guarantee cart is cleared the moment any payment confirms
@@ -844,20 +886,67 @@ export default function CustomerPortal({
             </div>
 
             {loadingRestaurants ? (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="overflow-hidden rounded-2xl border border-[#E6E4DD] bg-white"
-                  >
-                    <div className="aspect-[16/10] animate-pulse bg-[#EAE8E1]" />
-                    <div className="space-y-2.5 p-4">
-                      <div className="h-4 w-2/3 animate-pulse rounded bg-[#EAE8E1]" />
-                      <div className="h-3 w-1/3 animate-pulse rounded bg-[#F1EFEA]" />
-                      <div className="h-3 w-full animate-pulse rounded bg-[#F1EFEA]" />
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6E4DD] bg-white px-4 py-3.5">
+                  <div className="flex items-center gap-3">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#0D4A45]" />
+                    <div>
+                      <p className="text-xs font-bold text-[#141413]">Loading kitchens...</p>
+                      {slowLoad && (
+                        <p className="text-[11px] text-[#57534E]">
+                          Taking a few extra seconds to connect — hang tight, menus will appear
+                          shortly.
+                        </p>
+                      )}
                     </div>
                   </div>
-                ))}
+                  {slowLoad && (
+                    <button
+                      type="button"
+                      onClick={() => void loadRestaurants()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-1.5 text-xs font-semibold text-[#141413] transition hover:border-[#0D4A45]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 text-[#0D4A45]" />
+                      Retry
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className="overflow-hidden rounded-2xl border border-[#E6E4DD] bg-white"
+                    >
+                      <div className="aspect-[16/10] animate-pulse bg-[#EAE8E1]" />
+                      <div className="space-y-2.5 p-4">
+                        <div className="h-4 w-2/3 animate-pulse rounded bg-[#EAE8E1]" />
+                        <div className="h-3 w-1/3 animate-pulse rounded bg-[#F1EFEA]" />
+                        <div className="h-3 w-full animate-pulse rounded bg-[#F1EFEA]" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : restaurantsError ? (
+              <div className="rounded-2xl border border-[#F5CFC6] bg-[#FDF1EE]/70 px-6 py-10 text-center">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#C84B31] shadow-sm">
+                  <XCircle className="h-5 w-5" />
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-[#141413]">
+                  Couldn&apos;t load kitchens right now
+                </h3>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-[#57534E]">
+                  {restaurantsError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadRestaurants()}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0D4A45] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#093834]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Try Again
+                </button>
               </div>
             ) : filteredRestaurants.length === 0 ? (
               <div className="rounded-2xl border border-[#E6E4DD] bg-white px-6 py-12 text-center">
@@ -1035,20 +1124,39 @@ export default function CustomerPortal({
 
           {/* Wolt-Style Horizontal Menu Rows */}
           {loadingMenu ? (
-            <div className="grid gap-3.5 md:grid-cols-2">
-              {[1, 2, 3, 4].map((n) => (
-                <div
-                  key={n}
-                  className="flex h-32 animate-pulse items-center justify-between rounded-2xl border border-[#E6E4DD] bg-white p-4"
-                >
-                  <div className="w-2/3 space-y-2">
-                    <div className="h-3 w-20 rounded bg-[#F1EFEA]" />
-                    <div className="h-4 w-40 rounded bg-[#EAE8E1]" />
-                    <div className="h-3 w-full rounded bg-[#F1EFEA]" />
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-2.5 rounded-xl border border-[#E6E4DD] bg-white px-4 py-3 text-xs font-semibold text-[#141413]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#0D4A45]" />
+                <span>Loading menu...</span>
+              </div>
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className="flex h-32 animate-pulse items-center justify-between rounded-2xl border border-[#E6E4DD] bg-white p-4"
+                  >
+                    <div className="w-2/3 space-y-2">
+                      <div className="h-3 w-20 rounded bg-[#F1EFEA]" />
+                      <div className="h-4 w-40 rounded bg-[#EAE8E1]" />
+                      <div className="h-3 w-full rounded bg-[#F1EFEA]" />
+                    </div>
+                    <div className="h-24 w-24 rounded-xl bg-[#EAE8E1]" />
                   </div>
-                  <div className="h-24 w-24 rounded-xl bg-[#EAE8E1]" />
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+          ) : menuError ? (
+            <div className="rounded-2xl border border-[#F5CFC6] bg-[#FDF1EE]/70 px-6 py-10 text-center">
+              <p className="text-sm font-bold text-[#141413]">Couldn&apos;t load this menu</p>
+              <p className="mt-1 text-xs text-[#57534E]">{menuError}</p>
+              <button
+                type="button"
+                onClick={() => selectedRest && void loadMenu(selectedRest.id)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0D4A45] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#093834]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Try Again
+              </button>
             </div>
           ) : (
             <div className="grid gap-3.5 md:grid-cols-2">
