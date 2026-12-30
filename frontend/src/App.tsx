@@ -1,7 +1,6 @@
 import {
   Bike,
   ChefHat,
-  LogOut,
   Receipt,
   ShoppingBag,
   Store,
@@ -11,6 +10,7 @@ import { useState } from "react";
 import { PwaniBiteLogo } from "./components/GlovoIllustrations";
 import AuthPanel from "./pages/AuthPanel";
 import CustomerPortal from "./pages/CustomerPortal";
+import ProfilePage from "./pages/ProfilePage";
 import RiderPortal from "./pages/RiderPortal";
 import VendorPortal from "./pages/VendorPortal";
 import { useAppStore } from "./store/useAppStore";
@@ -20,6 +20,7 @@ export default function App() {
   const { user, cart, logout } = useAppStore();
   const [adminTab, setAdminTab] = useState<"customer" | "vendor" | "rider">("customer");
   const [customerTab, setCustomerTab] = useState<"browse" | "orders">("browse");
+  const [profileOpen, setProfileOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [authModal, setAuthModal] = useState<{
@@ -45,20 +46,28 @@ export default function App() {
   };
 
   const goHome = () => {
+    setProfileOpen(false);
     setCustomerTab("browse");
     setSearchQuery("");
     if (user?.role === "admin") setAdminTab("customer");
   };
 
+  const handleLogout = () => {
+    setProfileOpen(false);
+    logout();
+  };
+
   const firstName = user?.full_name.split(" ")[0] || "Account";
-  const isStorefrontHome = activeView === "customer" && customerTab === "browse";
+  const showProfile = Boolean(user && profileOpen);
+  const isYellowHeader =
+    showProfile || (activeView === "customer" && customerTab === "browse");
 
   return (
     <div className="min-h-screen bg-white text-[#1D1D1D]">
       {/* Glovo Signature Header */}
       <header
         className={`sticky top-0 z-30 transition-colors ${
-          isStorefrontHome
+          isYellowHeader
             ? "bg-[#FFC244]"
             : "border-b border-neutral-200 bg-white/95 backdrop-blur-md"
         }`}
@@ -67,21 +76,24 @@ export default function App() {
           <button
             type="button"
             onClick={goHome}
-            className="focus:outline-none transition hover:opacity-90"
+            className="transition hover:opacity-90 focus:outline-none"
           >
             <PwaniBiteLogo size="md" />
           </button>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Admin Workspace Switcher */}
-            {user?.role === "admin" && (
+            {user?.role === "admin" && !showProfile && (
               <nav
                 aria-label="Workspace"
                 className="flex items-center rounded-full bg-white/90 p-1 shadow-xs"
               >
                 <button
                   type="button"
-                  onClick={() => setAdminTab("customer")}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setAdminTab("customer");
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     adminTab === "customer"
                       ? "bg-[#00A082] text-white"
@@ -93,7 +105,10 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAdminTab("vendor")}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setAdminTab("vendor");
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     adminTab === "vendor"
                       ? "bg-[#00A082] text-white"
@@ -105,7 +120,10 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAdminTab("rider")}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setAdminTab("rider");
+                  }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     adminTab === "rider"
                       ? "bg-[#00A082] text-white"
@@ -119,7 +137,7 @@ export default function App() {
             )}
 
             {/* Customer Controls */}
-            {activeView === "customer" && (
+            {activeView === "customer" && !showProfile && (
               <>
                 {user && (
                   <button
@@ -154,7 +172,7 @@ export default function App() {
               </>
             )}
 
-            {/* Glovo Login / Account Pill */}
+            {/* Glovo Login / Clickable Profile Pill */}
             {!user ? (
               <button
                 type="button"
@@ -165,28 +183,36 @@ export default function App() {
                 <span>Login</span>
               </button>
             ) : (
-              <div className="flex items-center gap-1.5">
-                <div className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#1D1D1D] shadow-xs ring-1 ring-black/5">
-                  <UserIcon className="h-4 w-4 text-[#00A082]" />
-                  <span>{firstName}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={logout}
-                  title="Sign out"
-                  aria-label="Sign out"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-[#1D1D1D] shadow-xs ring-1 ring-black/5 transition hover:bg-white hover:text-red-600"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+                aria-label="Open profile"
+                className={`inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#1D1D1D] shadow-sm transition hover:bg-neutral-50 ${
+                  showProfile ? "ring-2 ring-[#1D1D1D]/20" : "ring-1 ring-black/5"
+                }`}
+              >
+                <UserIcon className="h-4 w-4 text-[#1D1D1D]" />
+                <span>{firstName}</span>
+              </button>
             )}
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      {activeView === "customer" ? (
+      {showProfile && user ? (
+        <ProfilePage
+          user={user}
+          onBack={() => setProfileOpen(false)}
+          onOpenOrders={() => {
+            setProfileOpen(false);
+            if (activeView === "customer") {
+              setCustomerTab("orders");
+            }
+          }}
+          onLogout={handleLogout}
+        />
+      ) : activeView === "customer" ? (
         <CustomerPortal
           activeTab={customerTab}
           onSwitchTab={setCustomerTab}
