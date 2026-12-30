@@ -6,7 +6,7 @@
   html {
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     background-color: #FFFFFF;
-    color: #1D1D1D;
+    color: #16252B;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
   }
@@ -17,9 +17,9 @@
 }
 
 .glovo-highlight {
-  background-color: #FFC244;
-  color: #1D1D1D;
-  padding: 1px 7px;
+  background-color: #F9C6A8;
+  color: #16252B;
+  padding: 1px 8px;
   border-radius: 9999px;
   font-weight: 700;
   box-decoration-break: clone;
@@ -28,7 +28,7 @@
 
 .glovo-white-highlight {
   background-color: #FFFFFF;
-  color: #1D1D1D;
+  color: #16252B;
   padding: 1px 8px;
   border-radius: 9999px;
   font-weight: 800;
@@ -66,15 +66,14 @@
   animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
 }
 
-/* Clean Leaflet map styling */
 .leaflet-container {
   font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
-  background: #F4F4F0 !important;
+  background: #F4F5F6 !important;
 }
 
 .leaflet-popup-content-wrapper {
   border-radius: 14px !important;
-  box-shadow: 0 12px 28px -6px rgba(29, 29, 29, 0.16) !important;
+  box-shadow: 0 12px 28px -6px rgba(22, 37, 43, 0.16) !important;
 }
 
 .leaflet-control-attribution {

@@ -26,10 +26,10 @@ const ROUTE_WAYPOINTS: [number, number][] = [
 
 const STATUS_BADGE: Record<OrderStatus, string> = {
   PLACED: "bg-neutral-100 text-neutral-700",
-  PAID: "bg-[#E6F5F2] text-[#00A082]",
-  PREPARING: "bg-[#FFF3D6] text-[#9A6700]",
+  PAID: "bg-[#E7F6F0] text-[#0F8A5F]",
+  PREPARING: "bg-[#FFF3EC] text-[#9A6700]",
   READY: "bg-sky-50 text-sky-700",
-  IN_TRANSIT: "bg-[#FFC244] text-[#1D1D1D]",
+  IN_TRANSIT: "bg-[#FCEAE0] text-[#B5371F]",
   DELIVERED: "bg-emerald-100 text-emerald-800",
   CANCELLED: "bg-red-50 text-red-700",
 };
@@ -88,21 +88,21 @@ export default function RiderPortal() {
 
   return (
     <div className="space-y-6 pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#FFC244] p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#FCE5D4] p-6">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#00A082] shadow-sm">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#C94026] shadow-sm">
             <Bike className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-extrabold tracking-tight text-[#1D1D1D] sm:text-2xl">
+              <h1 className="text-xl font-extrabold tracking-tight text-[#16252B] sm:text-2xl">
                 Courier Dispatch
               </h1>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#00A082]">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#C94026]">
                 {activeJobsCount} active
               </span>
             </div>
-            <p className="mt-0.5 text-xs font-medium text-[#1D1D1D]/80">
+            <p className="mt-0.5 text-xs font-medium text-[#16252B]/80">
               Nearby delivery assignments · Customer contact details are hidden after drop-off
             </p>
           </div>
@@ -111,7 +111,7 @@ export default function RiderPortal() {
         <div className="flex items-center gap-2">
           <div
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold ${
-              streamingOrderId ? "bg-[#1D1D1D] text-[#FFC244]" : "bg-white text-[#1D1D1D]"
+              streamingOrderId ? "bg-[#163844] text-[#F9C6A8]" : "bg-white text-[#16252B]"
             }`}
           >
             <Radio className={`h-3.5 w-3.5 ${streamingOrderId ? "animate-pulse" : ""}`} />
@@ -121,7 +121,7 @@ export default function RiderPortal() {
           <button
             type="button"
             onClick={() => void loadDeliveries()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#00A082] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#00846B]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#C94026] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#AD341D]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -130,7 +130,7 @@ export default function RiderPortal() {
       </div>
 
       {telemetryMsg && (
-        <div className="rounded-2xl bg-[#E6F5F2] px-4 py-3 text-xs font-bold text-[#00A082]">
+        <div className="rounded-2xl bg-[#FCEAE0] px-4 py-3 text-xs font-bold text-[#C94026]">
           {telemetryMsg}
         </div>
       )}
@@ -138,10 +138,10 @@ export default function RiderPortal() {
       {orders.length === 0 ? (
         <div className="rounded-3xl border border-neutral-200 bg-neutral-50 px-6 py-16 text-center">
           <Bike className="mx-auto h-10 w-10 text-neutral-300" />
-          <h2 className="mt-3 text-base font-extrabold text-[#1D1D1D]">
+          <h2 className="mt-3 text-base font-extrabold text-[#16252B]">
             No deliveries assigned yet
           </h2>
-          <p className="mt-1 text-xs text-[#6E6E6E]">
+          <p className="mt-1 text-xs text-[#5E6B71]">
             New nearby deliveries will appear here as soon as a kitchen marks an order ready.
           </p>
         </div>
@@ -157,16 +157,16 @@ export default function RiderPortal() {
                   onClick={() => setSelectedOrderId(o.id)}
                   className={`cursor-pointer rounded-3xl border bg-white p-5 transition ${
                     isSelected
-                      ? "border-[#00A082] shadow-md ring-1 ring-[#00A082]"
+                      ? "border-[#C94026] shadow-md ring-1 ring-[#C94026]"
                       : "border-neutral-200 hover:border-neutral-300"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="font-mono text-xs font-bold text-[#00A082]">
+                      <span className="font-mono text-xs font-bold text-[#C94026]">
                         #{o.id.slice(0, 8).toUpperCase()}
                       </span>
-                      <h3 className="mt-0.5 text-lg font-extrabold text-[#1D1D1D]">
+                      <h3 className="mt-0.5 text-lg font-extrabold text-[#16252B]">
                         {o.restaurant_name}
                       </h3>
                     </div>
@@ -181,40 +181,40 @@ export default function RiderPortal() {
 
                   <div className="mt-4 space-y-2.5 rounded-2xl bg-neutral-50 p-4 text-xs">
                     <div className="flex items-start gap-2.5">
-                      <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#00A082]" />
+                      <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#C94026]" />
                       <div>
-                        <span className="block text-[10px] font-bold uppercase text-[#6E6E6E]">
+                        <span className="block text-[10px] font-bold uppercase text-[#5E6B71]">
                           Pickup
                         </span>
-                        <span className="font-bold text-[#1D1D1D]">{o.restaurant_name}</span>
+                        <span className="font-bold text-[#16252B]">{o.restaurant_name}</span>
                       </div>
                     </div>
 
                     <div className="ml-2 h-3 w-px bg-neutral-300" />
 
                     <div className="flex items-start gap-2.5">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1D1D1D]" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#16252B]" />
                       <div>
-                        <span className="block text-[10px] font-bold uppercase text-[#6E6E6E]">
+                        <span className="block text-[10px] font-bold uppercase text-[#5E6B71]">
                           Drop-off · {o.customer_name || "Customer"}
                         </span>
-                        <span className="font-bold text-[#1D1D1D]">{o.delivery_address}</span>
+                        <span className="font-bold text-[#16252B]">{o.delivery_address}</span>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-neutral-200 pt-2.5">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#6E6E6E]">
-                        <Phone className="h-3.5 w-3.5 text-[#00A082]" />
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#5E6B71]">
+                        <Phone className="h-3.5 w-3.5 text-[#C94026]" />
                         {o.customer_phone || "Hidden"}
                       </span>
-                      <span className="font-mono text-xs font-extrabold text-[#1D1D1D]">
+                      <span className="font-mono text-xs font-extrabold text-[#16252B]">
                         KES {o.total_kes.toLocaleString()}
                       </span>
                     </div>
                   </div>
 
                   {o.status === "DELIVERED" && (
-                    <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#E6F5F2] px-3.5 py-2.5 text-xs font-bold text-[#00A082]">
+                    <div className="mt-3 flex items-center gap-2 rounded-2xl bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-[#0F8A5F]">
                       <ShieldCheck className="h-4 w-4 shrink-0" />
                       <span>Delivered · Customer contact details hidden for privacy</span>
                     </div>
@@ -229,7 +229,7 @@ export default function RiderPortal() {
                         <button
                           type="button"
                           onClick={() => void updateStatus(o.id, "IN_TRANSIT")}
-                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#00A082] px-5 py-3 text-xs font-extrabold text-white hover:bg-[#00846B]"
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#C94026] px-5 py-3 text-xs font-extrabold text-white hover:bg-[#AD341D]"
                         >
                           <Navigation className="h-3.5 w-3.5" />
                           Confirm Pickup &amp; Start Delivery
@@ -246,8 +246,8 @@ export default function RiderPortal() {
                             }}
                             className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-5 py-3 text-xs font-extrabold transition ${
                               isStreaming
-                                ? "bg-[#1D1D1D] text-white"
-                                : "bg-[#FFC244] text-[#1D1D1D] hover:bg-[#F5B324]"
+                                ? "bg-[#163844] text-white"
+                                : "bg-[#C94026] text-white hover:bg-[#AD341D]"
                             }`}
                           >
                             {isStreaming ? (
@@ -266,7 +266,7 @@ export default function RiderPortal() {
                           <button
                             type="button"
                             onClick={() => void updateStatus(o.id, "DELIVERED")}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#00A082] px-5 py-3 text-xs font-extrabold text-white hover:bg-[#00846B]"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#C94026] px-5 py-3 text-xs font-extrabold text-white hover:bg-[#AD341D]"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Mark Delivered
@@ -284,10 +284,10 @@ export default function RiderPortal() {
             <div className="lg:col-span-5">
               <div className="sticky top-24 space-y-3 rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#6E6E6E]">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E6B71]">
                     Delivery Route
                   </span>
-                  <h2 className="text-base font-extrabold text-[#1D1D1D]">
+                  <h2 className="text-base font-extrabold text-[#16252B]">
                     #{focusedOrder.id.slice(0, 8).toUpperCase()} · {focusedOrder.restaurant_name}
                   </h2>
                 </div>

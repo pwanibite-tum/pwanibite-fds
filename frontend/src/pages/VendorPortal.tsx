@@ -16,10 +16,10 @@ import { MenuItem, Order, OrderStatus, Restaurant, VendorAnalytics } from "../ty
 
 const STATUS_BADGE: Record<OrderStatus, string> = {
   PLACED: "bg-neutral-100 text-neutral-700",
-  PAID: "bg-[#E6F5F2] text-[#00A082]",
-  PREPARING: "bg-[#FFF3D6] text-[#9A6700]",
+  PAID: "bg-[#E7F6F0] text-[#0F8A5F]",
+  PREPARING: "bg-[#FFF3EC] text-[#9A6700]",
   READY: "bg-sky-50 text-sky-700",
-  IN_TRANSIT: "bg-[#FFC244] text-[#1D1D1D]",
+  IN_TRANSIT: "bg-[#FCEAE0] text-[#B5371F]",
   DELIVERED: "bg-emerald-100 text-emerald-800",
   CANCELLED: "bg-red-50 text-red-700",
 };
@@ -131,13 +131,13 @@ export default function VendorPortal() {
 
   return (
     <div className="space-y-6 pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#FFC244] p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#FCE5D4] p-6">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#1D1D1D]">
-            <ChefHat className="h-3.5 w-3.5 text-[#00A082]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#16252B]">
+            <ChefHat className="h-3.5 w-3.5 text-[#C94026]" />
             Partner Kitchen Portal
           </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1D1D1D] sm:text-3xl">
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#16252B] sm:text-3xl">
             {restaurant?.name || "Kitchen Operations"}
           </h1>
         </div>
@@ -146,15 +146,15 @@ export default function VendorPortal() {
           <button
             type="button"
             onClick={() => void loadVendorData()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[#1D1D1D] shadow-xs hover:bg-neutral-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[#16252B] shadow-xs hover:bg-neutral-50"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-[#00A082]" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#C94026]" />
             Refresh
           </button>
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#00A082] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[#00846B]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#C94026] px-5 text-xs font-extrabold text-white shadow-sm hover:bg-[#AD341D]"
           >
             {showAddForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             {showAddForm ? "Close" : "Add Dish"}
@@ -163,7 +163,7 @@ export default function VendorPortal() {
       </div>
 
       {statusMsg && (
-        <div className="flex items-center justify-between rounded-2xl bg-[#E6F5F2] px-4 py-3 text-xs font-bold text-[#00A082]">
+        <div className="flex items-center justify-between rounded-2xl bg-[#FCEAE0] px-4 py-3 text-xs font-bold text-[#C94026]">
           <span>{statusMsg}</span>
           <button type="button" onClick={() => setStatusMsg("")}>
             <X className="h-4 w-4" />
@@ -174,44 +174,44 @@ export default function VendorPortal() {
       {/* KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <div className="flex items-center justify-between text-[#6E6E6E]">
+          <div className="flex items-center justify-between text-[#5E6B71]">
             <span className="text-xs font-bold">Kitchen Status</span>
-            <Store className="h-4 w-4 text-[#00A082]" />
+            <Store className="h-4 w-4 text-[#C94026]" />
           </div>
           <div className="mt-2 flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#00A082]" />
-            <span className="text-lg font-extrabold text-[#1D1D1D]">Open &amp; Live</span>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0F8A5F]" />
+            <span className="text-lg font-extrabold text-[#16252B]">Open &amp; Live</span>
           </div>
         </div>
 
         <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <div className="flex items-center justify-between text-[#6E6E6E]">
+          <div className="flex items-center justify-between text-[#5E6B71]">
             <span className="text-xs font-bold">Completed Orders</span>
-            <Clock className="h-4 w-4 text-[#00A082]" />
+            <Clock className="h-4 w-4 text-[#C94026]" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#1D1D1D]">
+          <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#16252B]">
             {analytics ? analytics.total_orders : "—"}
           </p>
         </div>
 
         <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <div className="flex items-center justify-between text-[#6E6E6E]">
+          <div className="flex items-center justify-between text-[#5E6B71]">
             <span className="text-xs font-bold">Gross Sales</span>
-            <TrendingUp className="h-4 w-4 text-[#00A082]" />
+            <TrendingUp className="h-4 w-4 text-[#C94026]" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#1D1D1D]">
+          <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#16252B]">
             {analytics ? `KES ${analytics.total_revenue_kes.toLocaleString()}` : "—"}
           </p>
         </div>
 
         <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <div className="flex items-center justify-between text-[#6E6E6E]">
+          <div className="flex items-center justify-between text-[#5E6B71]">
             <span className="text-xs font-bold">Dishes Available</span>
-            <Package className="h-4 w-4 text-[#00A082]" />
+            <Package className="h-4 w-4 text-[#C94026]" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#1D1D1D]">
+          <p className="mt-2 font-mono text-2xl font-extrabold tabular-nums text-[#16252B]">
             {inStockCount}
-            <span className="text-sm font-normal text-[#6E6E6E]"> / {menu.length}</span>
+            <span className="text-sm font-normal text-[#5E6B71]"> / {menu.length}</span>
           </p>
         </div>
       </div>
@@ -219,10 +219,10 @@ export default function VendorPortal() {
       {showAddForm && (
         <form
           onSubmit={addMenuItem}
-          className="rounded-3xl border-2 border-[#00A082]/25 bg-[#F2FAF8] p-6"
+          className="rounded-3xl border-2 border-[#C94026]/25 bg-[#FFF5F0] p-6"
         >
-          <h2 className="text-base font-extrabold text-[#1D1D1D]">Add a New Dish</h2>
-          <p className="mt-0.5 text-xs text-[#6E6E6E]">
+          <h2 className="text-base font-extrabold text-[#16252B]">Add a New Dish</h2>
+          <p className="mt-0.5 text-xs text-[#5E6B71]">
             New dishes appear on your live customer menu right away.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-6">
@@ -231,12 +231,12 @@ export default function VendorPortal() {
               placeholder="Dish Name (e.g. Coconut Fish Curry)"
               value={itemName}
               onChange={(e) => setItemName(e.target.value)}
-              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#00A082] sm:col-span-3"
+              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#C94026] sm:col-span-3"
             />
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#00A082] sm:col-span-2"
+              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#C94026] sm:col-span-2"
             >
               <option>Main Dishes</option>
               <option>Wraps</option>
@@ -250,15 +250,15 @@ export default function VendorPortal() {
               placeholder="KES"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#00A082] sm:col-span-1"
+              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#C94026] sm:col-span-1"
             />
             <input
               placeholder="Short description of ingredients and portion"
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#00A082] sm:col-span-4"
+              className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-[#C94026] sm:col-span-4"
             />
-            <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#00A082] bg-white px-3 py-2.5 text-xs font-bold text-[#00A082] sm:col-span-2">
+            <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#C94026] bg-white px-3 py-2.5 text-xs font-bold text-[#C94026] sm:col-span-2">
               <Upload className="h-3.5 w-3.5" />
               <span>{imageUrl ? "Photo Ready" : "Upload Photo"}</span>
               <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
@@ -268,13 +268,13 @@ export default function VendorPortal() {
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-full border border-neutral-300 bg-white px-5 py-2 text-xs font-bold text-[#6E6E6E]"
+              className="rounded-full border border-neutral-300 bg-white px-5 py-2 text-xs font-bold text-[#5E6B71]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#00A082] px-6 py-2 text-xs font-extrabold text-white hover:bg-[#00846B]"
+              className="rounded-full bg-[#C94026] px-6 py-2 text-xs font-extrabold text-white hover:bg-[#AD341D]"
             >
               Publish Dish
             </button>
@@ -287,8 +287,8 @@ export default function VendorPortal() {
         <section className="rounded-3xl border border-neutral-200 bg-white p-6 lg:col-span-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-4">
             <div>
-              <h2 className="text-lg font-extrabold text-[#1D1D1D]">Incoming Orders</h2>
-              <p className="text-xs text-[#6E6E6E]">
+              <h2 className="text-lg font-extrabold text-[#16252B]">Incoming Orders</h2>
+              <p className="text-xs text-[#5E6B71]">
                 Accept orders and mark them ready to call the nearest rider
               </p>
             </div>
@@ -297,7 +297,7 @@ export default function VendorPortal() {
                 type="button"
                 onClick={() => setQueueFilter("active")}
                 className={`rounded-full px-3.5 py-1 font-bold ${
-                  queueFilter === "active" ? "bg-white text-[#1D1D1D] shadow-xs" : "text-[#6E6E6E]"
+                  queueFilter === "active" ? "bg-white text-[#16252B] shadow-xs" : "text-[#5E6B71]"
                 }`}
               >
                 Active
@@ -306,7 +306,7 @@ export default function VendorPortal() {
                 type="button"
                 onClick={() => setQueueFilter("all")}
                 className={`rounded-full px-3.5 py-1 font-bold ${
-                  queueFilter === "all" ? "bg-white text-[#1D1D1D] shadow-xs" : "text-[#6E6E6E]"
+                  queueFilter === "all" ? "bg-white text-[#16252B] shadow-xs" : "text-[#5E6B71]"
                 }`}
               >
                 All ({orders.length})
@@ -317,8 +317,8 @@ export default function VendorPortal() {
           {visibleOrders.length === 0 ? (
             <div className="py-12 text-center">
               <ChefHat className="mx-auto h-9 w-9 text-neutral-300" />
-              <p className="mt-3 text-sm font-bold text-[#1D1D1D]">No active orders right now</p>
-              <p className="mt-1 text-xs text-[#6E6E6E]">
+              <p className="mt-3 text-sm font-bold text-[#16252B]">No active orders right now</p>
+              <p className="mt-1 text-xs text-[#5E6B71]">
                 Paid customer orders will appear here automatically.
               </p>
             </div>
@@ -331,10 +331,10 @@ export default function VendorPortal() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-extrabold text-[#1D1D1D]">
+                      <span className="font-mono text-xs font-extrabold text-[#16252B]">
                         #{o.id.slice(0, 8).toUpperCase()}
                       </span>
-                      <span className="text-xs font-bold text-[#6E6E6E]">
+                      <span className="text-xs font-bold text-[#5E6B71]">
                         {o.customer_name || "Customer"}
                       </span>
                     </div>
@@ -351,11 +351,11 @@ export default function VendorPortal() {
                     <div className="mt-3 space-y-1 border-y border-neutral-200/70 py-2.5 text-xs">
                       {o.items.map((it) => (
                         <div key={it.id} className="flex justify-between">
-                          <span className="text-[#1D1D1D]">
-                            <strong className="mr-1.5 text-[#00A082]">{it.quantity}×</strong>
+                          <span className="text-[#16252B]">
+                            <strong className="mr-1.5 text-[#C94026]">{it.quantity}×</strong>
                             {it.item_name}
                           </span>
-                          <span className="font-mono text-[#6E6E6E]">
+                          <span className="font-mono text-[#5E6B71]">
                             KES {(it.unit_price_kes * it.quantity).toLocaleString()}
                           </span>
                         </div>
@@ -364,8 +364,8 @@ export default function VendorPortal() {
                   )}
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs text-[#6E6E6E]">
-                      <span className="font-mono font-extrabold text-[#1D1D1D]">
+                    <div className="text-xs text-[#5E6B71]">
+                      <span className="font-mono font-extrabold text-[#16252B]">
                         KES {o.total_kes.toLocaleString()}
                       </span>
                       {" · "}
@@ -377,7 +377,7 @@ export default function VendorPortal() {
                         <button
                           type="button"
                           onClick={() => void advanceOrder(o.id, "PREPARING")}
-                          className="rounded-full bg-[#00A082] px-4 py-2 text-xs font-bold text-white hover:bg-[#00846B]"
+                          className="rounded-full bg-[#C94026] px-4 py-2 text-xs font-bold text-white hover:bg-[#AD341D]"
                         >
                           Accept &amp; Prepare
                         </button>
@@ -386,7 +386,7 @@ export default function VendorPortal() {
                         <button
                           type="button"
                           onClick={() => void advanceOrder(o.id, "READY")}
-                          className="rounded-full bg-[#FFC244] px-4 py-2 text-xs font-extrabold text-[#1D1D1D] hover:bg-[#F5B324]"
+                          className="rounded-full bg-[#163844] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#0F2933]"
                         >
                           Mark Ready &amp; Call Rider
                         </button>
@@ -404,11 +404,11 @@ export default function VendorPortal() {
           {topItems.length > 0 && (
             <section className="rounded-3xl border border-neutral-200 bg-white p-5">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#1D1D1D]">
-                  <BarChart3 className="h-4 w-4 text-[#00A082]" />
+                <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[#16252B]">
+                  <BarChart3 className="h-4 w-4 text-[#C94026]" />
                   Top Selling Dishes
                 </h2>
-                <span className="text-[11px] font-bold text-[#6E6E6E]">By Sales</span>
+                <span className="text-[11px] font-bold text-[#5E6B71]">By Sales</span>
               </div>
               <div className="space-y-3">
                 {topItems.slice(0, 4).map((t) => {
@@ -416,14 +416,14 @@ export default function VendorPortal() {
                   return (
                     <div key={t.name} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#1D1D1D]">{t.name}</span>
-                        <span className="font-mono text-[11px] text-[#6E6E6E]">
+                        <span className="font-bold text-[#16252B]">{t.name}</span>
+                        <span className="font-mono text-[11px] text-[#5E6B71]">
                           {t.sold} sold · KES {t.revenue_kes.toLocaleString()}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-100">
                         <div
-                          className="h-full rounded-full bg-[#00A082]"
+                          className="h-full rounded-full bg-[#C94026]"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -437,10 +437,10 @@ export default function VendorPortal() {
           <section className="rounded-3xl border border-neutral-200 bg-white p-5">
             <div className="mb-4 flex items-center justify-between border-b border-neutral-100 pb-3">
               <div>
-                <h2 className="text-sm font-extrabold text-[#1D1D1D]">Live Menu Availability</h2>
-                <p className="text-[11px] text-[#6E6E6E]">Changes appear to customers instantly</p>
+                <h2 className="text-sm font-extrabold text-[#16252B]">Live Menu Availability</h2>
+                <p className="text-[11px] text-[#5E6B71]">Changes appear to customers instantly</p>
               </div>
-              <span className="font-mono text-xs font-bold text-[#6E6E6E]">{menu.length}</span>
+              <span className="font-mono text-xs font-bold text-[#5E6B71]">{menu.length}</span>
             </div>
 
             <div className="divide-y divide-neutral-100">
@@ -456,8 +456,8 @@ export default function VendorPortal() {
                       className="h-11 w-11 shrink-0 rounded-xl object-cover"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-extrabold text-[#1D1D1D]">{m.name}</p>
-                      <p className="font-mono text-[11px] text-[#6E6E6E]">
+                      <p className="truncate text-xs font-extrabold text-[#16252B]">{m.name}</p>
+                      <p className="font-mono text-[11px] text-[#5E6B71]">
                         KES {m.price_kes.toLocaleString()} · {m.category}
                       </p>
                     </div>
@@ -469,7 +469,7 @@ export default function VendorPortal() {
                     aria-checked={m.in_stock}
                     onClick={() => void toggleStock(m)}
                     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-                      m.in_stock ? "bg-[#00A082]" : "bg-neutral-300"
+                      m.in_stock ? "bg-[#0F8A5F]" : "bg-neutral-300"
                     }`}
                   >
                     <span

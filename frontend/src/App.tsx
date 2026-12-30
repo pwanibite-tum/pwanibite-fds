@@ -63,12 +63,12 @@ export default function App() {
     showProfile || (activeView === "customer" && customerTab === "browse");
 
   return (
-    <div className="min-h-screen bg-white text-[#1D1D1D]">
+    <div className="min-h-screen bg-white text-[#16252B]">
       {/* Glovo Signature Header */}
       <header
         className={`sticky top-0 z-30 transition-colors ${
           isYellowHeader
-            ? "bg-[#FFC244]"
+            ? "bg-[#FCE5D4]"
             : "border-b border-neutral-200 bg-white/95 backdrop-blur-md"
         }`}
       >
@@ -96,8 +96,8 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     adminTab === "customer"
-                      ? "bg-[#00A082] text-white"
-                      : "text-[#1D1D1D] hover:text-[#00A082]"
+                      ? "bg-[#163844] text-white"
+                      : "text-[#16252B] hover:text-[#C94026]"
                   }`}
                 >
                   <Store className="h-3.5 w-3.5" />
@@ -111,8 +111,8 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     adminTab === "vendor"
-                      ? "bg-[#00A082] text-white"
-                      : "text-[#1D1D1D] hover:text-[#00A082]"
+                      ? "bg-[#163844] text-white"
+                      : "text-[#16252B] hover:text-[#C94026]"
                   }`}
                 >
                   <ChefHat className="h-3.5 w-3.5" />
@@ -126,8 +126,8 @@ export default function App() {
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     adminTab === "rider"
-                      ? "bg-[#00A082] text-white"
-                      : "text-[#1D1D1D] hover:text-[#00A082]"
+                      ? "bg-[#163844] text-white"
+                      : "text-[#16252B] hover:text-[#C94026]"
                   }`}
                 >
                   <Bike className="h-3.5 w-3.5" />
@@ -147,11 +147,11 @@ export default function App() {
                     }
                     className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition ${
                       customerTab === "orders"
-                        ? "bg-[#1D1D1D] text-white"
-                        : "bg-white text-[#1D1D1D] shadow-xs hover:bg-neutral-50"
+                        ? "bg-[#16252B] text-white"
+                        : "bg-white text-[#16252B] shadow-xs hover:bg-neutral-50"
                     }`}
                   >
-                    <Receipt className="h-3.5 w-3.5 text-[#00A082]" />
+                    <Receipt className="h-3.5 w-3.5 text-[#C94026]" />
                     <span className="hidden sm:inline">Orders</span>
                   </button>
                 )}
@@ -160,11 +160,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setCartOpen(true)}
-                    className="inline-flex h-10 items-center gap-2 rounded-full bg-[#00A082] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#00846B]"
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-[#163844] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F2933]"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Basket</span>
-                    <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#FFC244] px-1.5 font-mono text-[11px] font-extrabold text-[#1D1D1D]">
+                    <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#FCE5D4] px-1.5 font-mono text-[11px] font-extrabold text-[#16252B]">
                       {cartCount}
                     </span>
                   </button>
@@ -177,7 +177,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openAuth("login", "customer")}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#00A082] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#C94026] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#AD341D]"
               >
                 <UserIcon className="h-4 w-4" />
                 <span>Login</span>
@@ -187,11 +187,11 @@ export default function App() {
                 type="button"
                 onClick={() => setProfileOpen((v) => !v)}
                 aria-label="Open profile"
-                className={`inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#1D1D1D] shadow-sm transition hover:bg-neutral-50 ${
-                  showProfile ? "ring-2 ring-[#1D1D1D]/20" : "ring-1 ring-black/5"
+                className={`inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#16252B] shadow-sm transition hover:bg-neutral-50 ${
+                  showProfile ? "ring-2 ring-[#16252B]/20" : "ring-1 ring-black/5"
                 }`}
               >
-                <UserIcon className="h-4 w-4 text-[#1D1D1D]" />
+                <UserIcon className="h-4 w-4 text-[#16252B]" />
                 <span>{firstName}</span>
               </button>
             )}

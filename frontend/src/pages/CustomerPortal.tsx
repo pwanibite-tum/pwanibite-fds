@@ -118,10 +118,10 @@ const MOMBASA_ZONES = [
 
 const STATUS_BADGE: Record<OrderStatus, string> = {
   PLACED: "bg-neutral-100 text-neutral-700",
-  PAID: "bg-[#E6F5F2] text-[#00A082]",
-  PREPARING: "bg-[#FFF3D6] text-[#9A6700]",
+  PAID: "bg-[#E7F6F0] text-[#0F8A5F]",
+  PREPARING: "bg-[#FFF3EC] text-[#9A6700]",
   READY: "bg-sky-50 text-sky-700",
-  IN_TRANSIT: "bg-[#FFC244] text-[#1D1D1D]",
+  IN_TRANSIT: "bg-[#FCEAE0] text-[#B5371F]",
   DELIVERED: "bg-emerald-100 text-emerald-800",
   CANCELLED: "bg-red-50 text-red-700",
 };
@@ -647,16 +647,16 @@ export default function CustomerPortal({
               <button
                 type="button"
                 onClick={() => onSwitchTab("browse")}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 text-xs font-bold text-[#1D1D1D] transition hover:bg-neutral-50"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 text-xs font-bold text-[#16252B] transition hover:bg-neutral-50"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Kitchens
               </button>
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-[#1D1D1D]">
+                <h1 className="text-2xl font-extrabold tracking-tight text-[#16252B]">
                   Your Orders
                 </h1>
-                <p className="text-xs text-[#6E6E6E]">
+                <p className="text-xs text-[#5E6B71]">
                   Follow your meal from the kitchen right to your door
                 </p>
               </div>
@@ -664,7 +664,7 @@ export default function CustomerPortal({
             <button
               type="button"
               onClick={() => void loadOrders()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E6F5F2] px-4 text-xs font-bold text-[#00A082] transition hover:bg-[#d5efe9]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#FCEAE0] px-4 text-xs font-bold text-[#C94026] transition hover:bg-[#F8D8C6]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
@@ -673,17 +673,17 @@ export default function CustomerPortal({
 
           {orders.length === 0 ? (
             <div className="rounded-3xl border border-neutral-200 bg-[#FAFAFA] px-6 py-16 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF3D6] text-[#1D1D1D]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF3EC] text-[#16252B]">
                 <ShoppingBag className="h-6 w-6" />
               </div>
-              <h2 className="mt-4 text-lg font-extrabold text-[#1D1D1D]">No orders yet</h2>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-[#6E6E6E]">
+              <h2 className="mt-4 text-lg font-extrabold text-[#16252B]">No orders yet</h2>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-[#5E6B71]">
                 Order from your favourite Mombasa kitchen with M-Pesa or card to track delivery live.
               </p>
               <button
                 type="button"
                 onClick={() => onSwitchTab("browse")}
-                className="mt-6 rounded-full bg-[#00A082] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#00846B]"
+                className="mt-6 rounded-full bg-[#C94026] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#AD341D]"
               >
                 Explore Restaurants
               </button>
@@ -704,12 +704,12 @@ export default function CustomerPortal({
                       }}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         selected
-                          ? "border-[#00A082] bg-[#F2FAF8] ring-1 ring-[#00A082]"
+                          ? "border-[#C94026] bg-[#FFF5F0] ring-1 ring-[#C94026]"
                           : "border-neutral-200 bg-white hover:border-neutral-300"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-extrabold text-[#1D1D1D]">
+                        <span className="text-sm font-extrabold text-[#16252B]">
                           {o.restaurant_name}
                         </span>
                         <span
@@ -720,9 +720,9 @@ export default function CustomerPortal({
                           {o.status.replace("_", " ")}
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between font-mono text-xs tabular-nums text-[#6E6E6E]">
+                      <div className="mt-2 flex items-center justify-between font-mono text-xs tabular-nums text-[#5E6B71]">
                         <span>#{o.id.slice(0, 8).toUpperCase()}</span>
-                        <span className="font-bold text-[#1D1D1D]">
+                        <span className="font-bold text-[#16252B]">
                           KES {o.total_kes.toLocaleString()}
                         </span>
                       </div>
@@ -736,7 +736,7 @@ export default function CustomerPortal({
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-100 pb-5">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#00A082]">
+                        <span className="font-mono text-xs font-bold text-[#C94026]">
                           #{trackedOrder.id.slice(0, 8).toUpperCase()}
                         </span>
                         <span
@@ -747,10 +747,10 @@ export default function CustomerPortal({
                           {trackedOrder.status.replace("_", " ")}
                         </span>
                       </div>
-                      <h2 className="mt-1 text-2xl font-extrabold text-[#1D1D1D]">
+                      <h2 className="mt-1 text-2xl font-extrabold text-[#16252B]">
                         {trackedOrder.restaurant_name}
                       </h2>
-                      <p className="mt-1 text-xs text-[#6E6E6E]">
+                      <p className="mt-1 text-xs text-[#5E6B71]">
                         Delivering to {trackedOrder.delivery_address}
                         {trackedOrder.rider_name ? ` · Rider: ${trackedOrder.rider_name}` : ""}
                       </p>
@@ -760,16 +760,16 @@ export default function CustomerPortal({
                       <button
                         type="button"
                         onClick={() => setTicketOpen((v) => !v)}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 text-xs font-bold text-[#1D1D1D] hover:bg-neutral-50"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 text-xs font-bold text-[#16252B] hover:bg-neutral-50"
                       >
-                        <LifeBuoy className="h-3.5 w-3.5 text-[#00A082]" />
+                        <LifeBuoy className="h-3.5 w-3.5 text-[#C94026]" />
                         Help
                       </button>
                       <div className="text-right">
-                        <p className="font-mono text-lg font-extrabold tabular-nums text-[#1D1D1D]">
+                        <p className="font-mono text-lg font-extrabold tabular-nums text-[#16252B]">
                           KES {trackedOrder.total_kes.toLocaleString()}
                         </p>
-                        <p className="text-[11px] font-semibold text-[#00A082]">
+                        <p className="text-[11px] font-semibold text-[#C94026]">
                           {trackedOrder.mpesa_receipt ? `Ref ${trackedOrder.mpesa_receipt}` : "Paid"}
                         </p>
                       </div>
@@ -787,7 +787,7 @@ export default function CustomerPortal({
                             <span
                               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${
                                 done
-                                  ? "bg-[#00A082] text-white"
+                                  ? "bg-[#C94026] text-white"
                                   : "bg-neutral-100 text-neutral-400"
                               }`}
                             >
@@ -795,13 +795,13 @@ export default function CustomerPortal({
                             </span>
                             <div
                               className={`h-1 flex-1 rounded-full ${
-                                idx < curIdx ? "bg-[#00A082]" : "bg-neutral-200"
+                                idx < curIdx ? "bg-[#C94026]" : "bg-neutral-200"
                               }`}
                             />
                           </div>
                           <p
                             className={`mt-1.5 text-left text-[11px] font-bold ${
-                              done ? "text-[#1D1D1D]" : "text-neutral-400"
+                              done ? "text-[#16252B]" : "text-neutral-400"
                             }`}
                           >
                             {st.label}
@@ -823,8 +823,8 @@ export default function CustomerPortal({
                   />
 
                   {ticketOpen && (
-                    <div className="space-y-3 rounded-2xl bg-[#FFF3D6] p-4">
-                      <p className="text-xs font-extrabold text-[#1D1D1D]">
+                    <div className="space-y-3 rounded-2xl bg-[#FFF3EC] p-4">
+                      <p className="text-xs font-extrabold text-[#16252B]">
                         Report an Issue With This Order
                       </p>
                       <div className="flex flex-col gap-2 sm:flex-row">
@@ -848,7 +848,7 @@ export default function CustomerPortal({
                         <button
                           type="button"
                           onClick={() => void submitSupportTicket(trackedOrder.id)}
-                          className="rounded-full bg-[#00A082] px-5 py-2 text-xs font-bold text-white hover:bg-[#00846B]"
+                          className="rounded-full bg-[#C94026] px-5 py-2 text-xs font-bold text-white hover:bg-[#AD341D]"
                         >
                           Submit
                         </button>
@@ -857,23 +857,23 @@ export default function CustomerPortal({
                   )}
 
                   {ticketMsg && (
-                    <p className="rounded-2xl bg-[#E6F5F2] px-4 py-3 text-xs font-bold text-[#00A082]">
+                    <p className="rounded-2xl bg-[#FCEAE0] px-4 py-3 text-xs font-bold text-[#C94026]">
                       {ticketMsg}
                     </p>
                   )}
 
                   <div className="rounded-2xl bg-neutral-50 p-4">
-                    <h3 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#6E6E6E]">
+                    <h3 className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-[#5E6B71]">
                       Order Summary
                     </h3>
                     <div className="divide-y divide-neutral-200/70 text-sm">
                       {(trackedOrder.items || []).map((it) => (
                         <div key={it.id} className="flex justify-between py-2">
-                          <span className="text-[#1D1D1D]">
-                            <strong className="mr-1.5 text-[#00A082]">{it.quantity}×</strong>
+                          <span className="text-[#16252B]">
+                            <strong className="mr-1.5 text-[#C94026]">{it.quantity}×</strong>
                             {it.item_name}
                           </span>
-                          <span className="font-mono font-bold tabular-nums text-[#1D1D1D]">
+                          <span className="font-mono font-bold tabular-nums text-[#16252B]">
                             KES {(it.unit_price_kes * it.quantity).toLocaleString()}
                           </span>
                         </div>
@@ -882,9 +882,9 @@ export default function CustomerPortal({
                   </div>
 
                   {trackedOrder.status === "DELIVERED" && (
-                    <div className="rounded-2xl border border-[#FFC244] bg-[#FFF9EB] p-4">
+                    <div className="rounded-2xl border border-[#FCE5D4] bg-[#FFF7F2] p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-extrabold text-[#1D1D1D]">Rate Your Delivery</p>
+                        <p className="text-sm font-extrabold text-[#16252B]">Rate Your Delivery</p>
                         <div className="flex items-center gap-1">
                           {[1, 2, 3, 4, 5].map((n) => (
                             <button
@@ -897,7 +897,7 @@ export default function CustomerPortal({
                               <Star
                                 className={`h-5 w-5 ${
                                   n <= ratingVal
-                                    ? "fill-[#FFC244] text-[#FFC244]"
+                                    ? "fill-amber-400 text-amber-400"
                                     : "text-neutral-300"
                                 }`}
                               />
@@ -911,18 +911,18 @@ export default function CustomerPortal({
                           placeholder="How was your meal?"
                           value={ratingComment}
                           onChange={(e) => setRatingComment(e.target.value)}
-                          className="flex-1 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs outline-none focus:border-[#00A082]"
+                          className="flex-1 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs outline-none focus:border-[#C94026]"
                         />
                         <button
                           type="button"
                           onClick={() => void submitReview(trackedOrder.id)}
-                          className="rounded-full bg-[#00A082] px-5 py-2 text-xs font-bold text-white hover:bg-[#00846B]"
+                          className="rounded-full bg-[#C94026] px-5 py-2 text-xs font-bold text-white hover:bg-[#AD341D]"
                         >
                           Send Rating
                         </button>
                       </div>
                       {reviewMsg && (
-                        <p className="mt-2 text-xs font-bold text-[#00A082]">{reviewMsg}</p>
+                        <p className="mt-2 text-xs font-bold text-[#C94026]">{reviewMsg}</p>
                       )}
                     </div>
                   )}
@@ -936,26 +936,26 @@ export default function CustomerPortal({
         <div>
           {/* Compact Sticky Yellow Address Bar (Appears on Scroll Like Glovo) */}
           {showStickyAddressBar && (
-            <div className="fixed left-0 right-0 top-16 z-20 bg-[#FFC244] px-4 pb-4 pt-2 shadow-md">
+            <div className="fixed left-0 right-0 top-16 z-20 bg-[#FCE5D4] px-4 pb-4 pt-2 shadow-md">
               <div className="mx-auto max-w-2xl text-center">
-                <p className="mb-2 text-sm font-extrabold text-[#1D1D1D]">
+                <p className="mb-2 text-sm font-extrabold text-[#16252B]">
                   Enter your address to know{" "}
                   <span className="glovo-white-highlight">what&apos;s near you</span>
                 </p>
                 <div className="flex items-center rounded-2xl bg-white px-4 py-2.5 shadow-sm">
-                  <MapPin className="mr-2.5 h-4 w-4 shrink-0 text-[#6E6E6E]" />
+                  <MapPin className="mr-2.5 h-4 w-4 shrink-0 text-[#5E6B71]" />
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="What's your address?"
-                    className="w-full bg-transparent text-sm text-[#1D1D1D] outline-none placeholder:text-neutral-400"
+                    className="w-full bg-transparent text-sm text-[#16252B] outline-none placeholder:text-neutral-400"
                   />
                   <button
                     type="button"
                     onClick={scrollToKitchens}
                     aria-label="Search nearby"
-                    className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#1D1D1D] transition hover:bg-neutral-100"
+                    className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#16252B] transition hover:bg-neutral-100"
                   >
                     <ArrowRight className="h-4 w-4" />
                   </button>
@@ -965,7 +965,7 @@ export default function CustomerPortal({
           )}
 
           {/* 1. SIGNATURE GLOVO YELLOW HERO */}
-          <section className="relative overflow-hidden bg-[#FFC244]">
+          <section className="relative overflow-hidden bg-[#FCE5D4]">
             <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-6 sm:px-6 lg:grid-cols-12 lg:pb-16 lg:pt-10">
               {/* Left Floating Food Composition */}
               <div className="relative mx-auto flex max-w-md items-center justify-center lg:col-span-5">
@@ -980,15 +980,15 @@ export default function CustomerPortal({
                     />
                   </div>
                   {/* Floating Delivery ETA Chip */}
-                  <div className="absolute -bottom-3 -left-4 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#1D1D1D] shadow-lg">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6F5F2] text-[#00A082]">
+                  <div className="absolute -bottom-3 -left-4 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#16252B] shadow-lg">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FCEAE0] text-[#C94026]">
                       <Clock className="h-3.5 w-3.5" />
                     </span>
                     <span>15–25 min delivery</span>
                   </div>
                   {/* Floating Coastal Favorite Chip */}
-                  <div className="absolute -right-3 top-6 flex items-center gap-1.5 rounded-full bg-[#1D1D1D] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg">
-                    <Star className="h-3.5 w-3.5 fill-[#FFC244] text-[#FFC244]" />
+                  <div className="absolute -right-3 top-6 flex items-center gap-1.5 rounded-full bg-[#163844] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                     <span>4.9 Mombasa Top</span>
                   </div>
                 </div>
@@ -996,30 +996,30 @@ export default function CustomerPortal({
 
               {/* Right Headline & Glovo Address Input */}
               <div className="text-center lg:col-span-7 lg:text-left">
-                <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-[#1D1D1D] sm:text-5xl lg:text-6xl">
+                <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-[#16252B] sm:text-5xl lg:text-6xl">
                   Food delivery and more
                 </h1>
-                <p className="mt-4 text-base font-bold text-[#1D1D1D]/90 sm:text-lg">
+                <p className="mt-4 text-base font-bold text-[#16252B]/90 sm:text-lg">
                   Biryanis, grills, snacks, cold drinks, anything!
                 </p>
 
                 {/* Glovo White Address Pill */}
                 <div className="mx-auto mt-7 flex max-w-xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-lg sm:flex-row sm:items-center lg:mx-0">
                   <div className="flex flex-1 items-center px-3 py-2">
-                    <MapPin className="mr-2.5 h-5 w-5 shrink-0 text-[#6E6E6E]" />
+                    <MapPin className="mr-2.5 h-5 w-5 shrink-0 text-[#5E6B71]" />
                     <input
                       type="text"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="What's your address?"
-                      className="w-full bg-transparent text-sm font-medium text-[#1D1D1D] outline-none placeholder:text-neutral-400"
+                      className="w-full bg-transparent text-sm font-medium text-[#16252B] outline-none placeholder:text-neutral-400"
                     />
                   </div>
                   <button
                     type="button"
                     disabled={locating}
                     onClick={handleUseCurrentLocation}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#E6F5F2] px-5 py-3 text-xs font-extrabold text-[#00A082] transition hover:bg-[#d2eee8] disabled:opacity-60"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#FCEAE0] px-5 py-3 text-xs font-extrabold text-[#C94026] transition hover:bg-[#F8D8C6] disabled:opacity-60"
                   >
                     {locating ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1040,7 +1040,7 @@ export default function CustomerPortal({
                         setAddress(`${zone}, Mombasa`);
                         scrollToKitchens();
                       }}
-                      className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold text-[#1D1D1D] transition hover:bg-black/15"
+                      className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold text-[#16252B] transition hover:bg-black/15"
                     >
                       {zone}
                     </button>
@@ -1054,7 +1054,7 @@ export default function CustomerPortal({
 
           {/* 2. TOP RESTAURANTS & CATEGORIES (GLOVO CIRCULAR BUBBLE GRID) */}
           <section className="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:px-6">
-            <h2 className="text-center text-2xl font-extrabold tracking-tight text-[#1D1D1D] sm:text-3xl">
+            <h2 className="text-center text-2xl font-extrabold tracking-tight text-[#16252B] sm:text-3xl">
               Top restaurants and more in Mombasa
             </h2>
 
@@ -1080,7 +1080,7 @@ export default function CustomerPortal({
                       alt={r.name}
                       className="h-full w-full rounded-full object-cover shadow-md ring-4 ring-white transition duration-300 group-hover:scale-105"
                     />
-                    <span className="absolute -bottom-2 left-1/2 max-w-[150px] -translate-x-1/2 truncate rounded-full bg-[#FFF3D6] px-3.5 py-1 text-xs font-extrabold text-[#1D1D1D] shadow-sm transition group-hover:bg-[#FFC244]">
+                    <span className="absolute -bottom-2 left-1/2 max-w-[150px] -translate-x-1/2 truncate rounded-full bg-[#FFF3EC] px-3.5 py-1 text-xs font-extrabold text-[#16252B] shadow-sm transition group-hover:bg-[#C94026] group-hover:text-white">
                       {r.name}
                     </span>
                   </div>
@@ -1104,7 +1104,7 @@ export default function CustomerPortal({
                       alt={b.name}
                       className="h-full w-full rounded-full object-cover shadow-md ring-4 ring-white transition duration-300 group-hover:scale-105"
                     />
-                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#FFF3D6] px-3.5 py-1 text-xs font-extrabold text-[#1D1D1D] shadow-sm transition group-hover:bg-[#FFC244]">
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#FFF3EC] px-3.5 py-1 text-xs font-extrabold text-[#16252B] shadow-sm transition group-hover:bg-[#C94026] group-hover:text-white">
                       {b.name}
                     </span>
                   </div>
@@ -1120,29 +1120,29 @@ export default function CustomerPortal({
           >
             <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <h2 className="text-2xl font-extrabold tracking-tight text-[#1D1D1D]">
+                <h2 className="text-2xl font-extrabold tracking-tight text-[#16252B]">
                   Open kitchens near you
                 </h2>
-                <p className="mt-1 text-sm text-[#6E6E6E]">
+                <p className="mt-1 text-sm text-[#5E6B71]">
                   Tap any kitchen to browse the full menu and order with M-Pesa or card
                 </p>
               </div>
 
-              <div className="flex w-full items-center rounded-full border border-neutral-300 bg-neutral-50 px-4 py-2.5 transition focus-within:border-[#00A082] focus-within:bg-white sm:w-80">
-                <Search className="h-4 w-4 shrink-0 text-[#6E6E6E]" />
+              <div className="flex w-full items-center rounded-full border border-neutral-300 bg-neutral-50 px-4 py-2.5 transition focus-within:border-[#C94026] focus-within:bg-white sm:w-80">
+                <Search className="h-4 w-4 shrink-0 text-[#5E6B71]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search biryani, shawarma, kitchens..."
-                  className="w-full bg-transparent px-2.5 text-sm text-[#1D1D1D] outline-none placeholder:text-neutral-400"
+                  className="w-full bg-transparent px-2.5 text-sm text-[#16252B] outline-none placeholder:text-neutral-400"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Clear search"
-                    className="rounded-full p-0.5 text-neutral-400 hover:text-[#1D1D1D]"
+                    className="rounded-full p-0.5 text-neutral-400 hover:text-[#16252B]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1152,13 +1152,13 @@ export default function CustomerPortal({
 
             {loadingRestaurants ? (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FFC244]/50 bg-[#FFF9EB] px-4 py-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FCE5D4]/50 bg-[#FFF7F2] px-4 py-3.5">
                   <div className="flex items-center gap-3">
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#00A082]" />
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#C94026]" />
                     <div>
-                      <p className="text-xs font-extrabold text-[#1D1D1D]">Loading kitchens...</p>
+                      <p className="text-xs font-extrabold text-[#16252B]">Loading kitchens...</p>
                       {slowLoad && (
-                        <p className="text-[11px] text-[#6E6E6E]">
+                        <p className="text-[11px] text-[#5E6B71]">
                           Taking a few extra seconds to connect — hang tight, menus will appear
                           shortly.
                         </p>
@@ -1169,7 +1169,7 @@ export default function CustomerPortal({
                     <button
                       type="button"
                       onClick={() => void loadRestaurants()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00A082] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#00846B]"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#C94026] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#AD341D]"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       Retry
@@ -1196,14 +1196,14 @@ export default function CustomerPortal({
             ) : restaurantsError ? (
               <div className="rounded-3xl border border-red-200 bg-red-50/70 px-6 py-10 text-center">
                 <XCircle className="mx-auto h-9 w-9 text-red-500" />
-                <h3 className="mt-3 text-base font-extrabold text-[#1D1D1D]">
+                <h3 className="mt-3 text-base font-extrabold text-[#16252B]">
                   Couldn&apos;t load kitchens right now
                 </h3>
-                <p className="mx-auto mt-1 max-w-sm text-xs text-[#6E6E6E]">{restaurantsError}</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs text-[#5E6B71]">{restaurantsError}</p>
                 <button
                   type="button"
                   onClick={() => void loadRestaurants()}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#00A082] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#00846B]"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#C94026] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#AD341D]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Try Again
@@ -1212,13 +1212,13 @@ export default function CustomerPortal({
             ) : filteredRestaurants.length === 0 ? (
               <div className="rounded-3xl border border-neutral-200 bg-neutral-50 px-6 py-12 text-center">
                 <Store className="mx-auto h-9 w-9 text-neutral-400" />
-                <p className="mt-3 text-sm font-bold text-[#1D1D1D]">
+                <p className="mt-3 text-sm font-bold text-[#16252B]">
                   No kitchens matched &ldquo;{searchQuery}&rdquo;
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="mt-3 rounded-full bg-[#00A082] px-5 py-2 text-xs font-bold text-white hover:bg-[#00846B]"
+                  className="mt-3 rounded-full bg-[#C94026] px-5 py-2 text-xs font-bold text-white hover:bg-[#AD341D]"
                 >
                   Show all open kitchens
                 </button>
@@ -1245,29 +1245,29 @@ export default function CustomerPortal({
                         alt={r.name}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
-                      <div className="absolute left-3 top-3 rounded-full bg-[#FFC244] px-3 py-1 text-[11px] font-extrabold text-[#1D1D1D] shadow-sm">
+                      <div className="absolute left-3 top-3 rounded-full bg-[#163844] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm">
                         KES {r.delivery_fee_kes} delivery
                       </div>
-                      <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#1D1D1D] shadow-sm">
-                        <Star className="h-3.5 w-3.5 fill-[#00A082] text-[#00A082]" />
+                      <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#16252B] shadow-sm">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                         {r.avg_rating.toFixed(1)}
                       </div>
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <h3 className="text-lg font-extrabold text-[#1D1D1D] transition group-hover:text-[#00A082]">
+                        <h3 className="text-lg font-extrabold text-[#16252B] transition group-hover:text-[#C94026]">
                           {r.name}
                         </h3>
-                        <p className="mt-0.5 text-xs font-bold text-[#00A082]">{r.cuisine_type}</p>
-                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#6E6E6E]">
+                        <p className="mt-0.5 text-xs font-bold text-[#C94026]">{r.cuisine_type}</p>
+                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#5E6B71]">
                           {r.description}
                         </p>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3 text-xs font-bold text-[#6E6E6E]">
-                        <span className="inline-flex items-center gap-1 text-[#1D1D1D]">
-                          <Clock className="h-3.5 w-3.5 text-[#00A082]" />
+                      <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3 text-xs font-bold text-[#5E6B71]">
+                        <span className="inline-flex items-center gap-1 text-[#16252B]">
+                          <Clock className="h-3.5 w-3.5 text-[#C94026]" />
                           15–25 min
                         </span>
                         <span className="font-mono tabular-nums">
@@ -1285,17 +1285,17 @@ export default function CustomerPortal({
 
           {/* 4. "ANYTHING DELIVERED" 3-COLUMN CUSTOM ILLUSTRATED SECTION (LIKE GLOVO) */}
           <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 className="text-center text-3xl font-extrabold tracking-tight text-[#1D1D1D]">
+            <h2 className="text-center text-3xl font-extrabold tracking-tight text-[#16252B]">
               Anything delivered
             </h2>
 
             <div className="mt-12 grid gap-10 md:grid-cols-3">
               <div className="text-center">
                 <RestaurantsIllustration />
-                <h3 className="mt-5 text-xl font-extrabold text-[#1D1D1D]">
+                <h3 className="mt-5 text-xl font-extrabold text-[#16252B]">
                   Your city&apos;s top restaurants
                 </h3>
-                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#1D1D1D]/85">
+                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#16252B]/85">
                   With a great variety of local kitchens you can order your favourite coastal meals
                   or <span className="glovo-highlight">explore new restaurants nearby!</span>
                 </p>
@@ -1303,8 +1303,8 @@ export default function CustomerPortal({
 
               <div className="text-center">
                 <FastDeliveryIllustration />
-                <h3 className="mt-5 text-xl font-extrabold text-[#1D1D1D]">Fast delivery</h3>
-                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#1D1D1D]/85">
+                <h3 className="mt-5 text-xl font-extrabold text-[#16252B]">Fast delivery</h3>
+                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#16252B]/85">
                   Like a flash! Order fresh meals from Tudor to Mombasa Island and{" "}
                   <span className="glovo-highlight">receive it in minutes</span> right at your gate.
                 </p>
@@ -1312,10 +1312,10 @@ export default function CustomerPortal({
 
               <div className="text-center">
                 <FreshCheckoutIllustration />
-                <h3 className="mt-5 text-xl font-extrabold text-[#1D1D1D]">
+                <h3 className="mt-5 text-xl font-extrabold text-[#16252B]">
                   Easy M-Pesa &amp; live tracking
                 </h3>
-                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#1D1D1D]/85">
+                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-[#16252B]/85">
                   Pay smoothly with <span className="glovo-highlight">M-Pesa or card checkout</span>{" "}
                   and follow your rider on a live map all the way to your door.
                 </p>
@@ -1326,7 +1326,7 @@ export default function CustomerPortal({
               <button
                 type="button"
                 onClick={scrollToKitchens}
-                className="rounded-full bg-[#00A082] px-8 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#00846B]"
+                className="rounded-full bg-[#C94026] px-8 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#AD341D]"
               >
                 Explore kitchens around you
               </button>
@@ -1334,9 +1334,9 @@ export default function CustomerPortal({
           </section>
 
           {/* 5. "LET'S DO IT TOGETHER" 3-COLUMN PARTNER SECTION (LIKE GLOVO) */}
-          <section className="relative bg-[#F2FAF8] pt-4">
+          <section className="relative bg-[#F3F7F8] pt-4">
             <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-              <h2 className="text-center text-3xl font-extrabold tracking-tight text-[#1D1D1D]">
+              <h2 className="text-center text-3xl font-extrabold tracking-tight text-[#16252B]">
                 Let&apos;s do it together
               </h2>
 
@@ -1344,22 +1344,22 @@ export default function CustomerPortal({
                 {/* Become a Rider */}
                 <div className="flex flex-col items-center text-center">
                   <div className="relative h-48 w-48">
-                    <div className="absolute -bottom-2 -left-2 h-44 w-44 rounded-full bg-[#00A082]" />
+                    <div className="absolute -bottom-2 -left-2 h-44 w-44 rounded-full bg-[#163844]" />
                     <img
                       src="https://images.unsplash.com/photo-1617347454431-f49d7ff5c3b1?auto=format&fit=crop&w=500&q=80"
                       alt="Become a delivery rider"
                       className="relative h-48 w-48 rounded-full border-4 border-white object-cover shadow-md"
                     />
                   </div>
-                  <h3 className="mt-6 text-2xl font-extrabold text-[#1D1D1D]">Become a rider</h3>
-                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#1D1D1D]/80">
+                  <h3 className="mt-6 text-2xl font-extrabold text-[#16252B]">Become a rider</h3>
+                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#16252B]/80">
                     Enjoy flexibility, freedom and competitive earnings by delivering across Mombasa
                     with PwaniBite.
                   </p>
                   <button
                     type="button"
                     onClick={() => onOpenAuth("register", "rider")}
-                    className="mt-6 rounded-full bg-[#00A082] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B]"
+                    className="mt-6 rounded-full bg-[#C94026] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#AD341D]"
                   >
                     Register here
                   </button>
@@ -1368,24 +1368,24 @@ export default function CustomerPortal({
                 {/* Register Your Business */}
                 <div className="flex flex-col items-center text-center">
                   <div className="relative h-48 w-48">
-                    <div className="absolute -bottom-2 -right-2 h-44 w-44 rounded-full bg-[#00A082]" />
+                    <div className="absolute -bottom-2 -right-2 h-44 w-44 rounded-full bg-[#163844]" />
                     <img
                       src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=500&q=80"
                       alt="Register your restaurant business"
                       className="relative h-48 w-48 rounded-full border-4 border-white object-cover shadow-md"
                     />
                   </div>
-                  <h3 className="mt-6 text-2xl font-extrabold text-[#1D1D1D]">
+                  <h3 className="mt-6 text-2xl font-extrabold text-[#16252B]">
                     Register your business
                   </h3>
-                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#1D1D1D]/80">
+                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#16252B]/80">
                     Grow with PwaniBite! Keep your menu updated in seconds, manage orders smoothly,
                     and reach hungry customers nearby.
                   </p>
                   <button
                     type="button"
                     onClick={() => onOpenAuth("register", "vendor")}
-                    className="mt-6 rounded-full bg-[#00A082] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B]"
+                    className="mt-6 rounded-full bg-[#C94026] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#AD341D]"
                   >
                     Register here
                   </button>
@@ -1394,24 +1394,24 @@ export default function CustomerPortal({
                 {/* Campus & Community */}
                 <div className="flex flex-col items-center text-center">
                   <div className="relative h-48 w-48">
-                    <div className="absolute -left-2 -top-2 h-44 w-44 rounded-full bg-[#00A082]" />
+                    <div className="absolute -left-2 -top-2 h-44 w-44 rounded-full bg-[#163844]" />
                     <img
                       src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=500&q=80"
                       alt="Join PwaniBite community"
                       className="relative h-48 w-48 rounded-full border-4 border-white object-cover shadow-md"
                     />
                   </div>
-                  <h3 className="mt-6 text-2xl font-extrabold text-[#1D1D1D]">
+                  <h3 className="mt-6 text-2xl font-extrabold text-[#16252B]">
                     Join our community
                   </h3>
-                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#1D1D1D]/80">
+                  <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#16252B]/80">
                     Hungry on campus or at home in Mombasa? Create a free account in seconds and
                     enjoy piping hot local favourites.
                   </p>
                   <button
                     type="button"
                     onClick={() => onOpenAuth("register", "customer")}
-                    className="mt-6 rounded-full bg-[#00A082] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B]"
+                    className="mt-6 rounded-full bg-[#C94026] px-7 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#AD341D]"
                   >
                     Register here
                   </button>
@@ -1419,11 +1419,11 @@ export default function CustomerPortal({
               </div>
             </div>
 
-            <HeroWaveBottom fill="#1D1D1D" />
+            <HeroWaveBottom fill="#13262F" />
           </section>
 
           {/* 6. DARK GLOVO FOOTER */}
-          <footer className="bg-[#1D1D1D] text-white">
+          <footer className="bg-[#13262F] text-white">
             <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6">
               <div className="mb-8">
                 <PwaniBiteLogo light size="lg" />
@@ -1437,7 +1437,7 @@ export default function CustomerPortal({
                       <button
                         type="button"
                         onClick={() => onOpenAuth("register", "vendor")}
-                        className="hover:text-[#FFC244]"
+                        className="hover:text-[#F9C6A8]"
                       >
                         PwaniBite for Partners
                       </button>
@@ -1446,7 +1446,7 @@ export default function CustomerPortal({
                       <button
                         type="button"
                         onClick={() => onOpenAuth("register", "rider")}
-                        className="hover:text-[#FFC244]"
+                        className="hover:text-[#F9C6A8]"
                       >
                         Couriers &amp; Riders
                       </button>
@@ -1455,7 +1455,7 @@ export default function CustomerPortal({
                       <button
                         type="button"
                         onClick={() => onOpenAuth("register", "customer")}
-                        className="hover:text-[#FFC244]"
+                        className="hover:text-[#F9C6A8]"
                       >
                         Campus Ordering
                       </button>
@@ -1474,7 +1474,7 @@ export default function CustomerPortal({
                           setAddress(`${z}, Mombasa`);
                           scrollToKitchens();
                         }}
-                        className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-neutral-200 transition hover:bg-[#FFC244] hover:text-[#1D1D1D]"
+                        className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-neutral-200 transition hover:bg-[#C94026] hover:text-white"
                       >
                         {z}
                       </button>
@@ -1499,7 +1499,7 @@ export default function CustomerPortal({
                   <button
                     type="button"
                     onClick={scrollToKitchens}
-                    className="mt-4 rounded-full bg-[#FFC244] px-5 py-2.5 text-xs font-extrabold text-[#1D1D1D] transition hover:bg-[#F5B324]"
+                    className="mt-4 rounded-full bg-[#C94026] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#AD341D]"
                   >
                     Order Now
                   </button>
@@ -1535,7 +1535,7 @@ export default function CustomerPortal({
                     setSelectedRest(null);
                     setSearchQuery("");
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#1D1D1D] shadow-md transition hover:bg-[#FFC244]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#16252B] shadow-md transition hover:bg-[#FCE5D4]"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   All Kitchens
@@ -1543,11 +1543,11 @@ export default function CustomerPortal({
               </div>
               <div className="text-white">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#FFC244] px-3 py-0.5 text-[11px] font-extrabold text-[#1D1D1D]">
+                  <span className="rounded-full bg-[#C94026] px-3 py-0.5 text-[11px] font-extrabold text-white">
                     {selectedRest.cuisine_type}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold backdrop-blur">
-                    <Star className="h-3.5 w-3.5 fill-[#FFC244] text-[#FFC244]" />
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                     {selectedRest.avg_rating.toFixed(1)}
                   </span>
                 </div>
@@ -1577,8 +1577,8 @@ export default function CustomerPortal({
                         onClick={() => setSelectedCategory(cat)}
                         className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
                           active
-                            ? "bg-[#FFC244] text-[#1D1D1D] shadow-xs"
-                            : "bg-white text-[#6E6E6E] ring-1 ring-neutral-200 hover:text-[#1D1D1D]"
+                            ? "bg-[#163844] text-white shadow-xs"
+                            : "bg-white text-[#5E6B71] ring-1 ring-neutral-200 hover:text-[#16252B]"
                         }`}
                       >
                         {cat}
@@ -1588,7 +1588,7 @@ export default function CustomerPortal({
                 </div>
 
                 <div className="flex items-center rounded-full border border-neutral-200 bg-white px-3.5 py-2 sm:w-56">
-                  <Search className="h-3.5 w-3.5 text-[#6E6E6E]" />
+                  <Search className="h-3.5 w-3.5 text-[#5E6B71]" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -1601,8 +1601,8 @@ export default function CustomerPortal({
 
               {loadingMenu ? (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-xs font-bold text-[#1D1D1D] shadow-xs">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#00A082]" />
+                  <div className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 text-xs font-bold text-[#16252B] shadow-xs">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#C94026]" />
                     <span>Loading menu...</span>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -1622,12 +1622,12 @@ export default function CustomerPortal({
                 </div>
               ) : menuError ? (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
-                  <p className="text-sm font-extrabold text-[#1D1D1D]">Couldn&apos;t load menu</p>
-                  <p className="mt-1 text-xs text-[#6E6E6E]">{menuError}</p>
+                  <p className="text-sm font-extrabold text-[#16252B]">Couldn&apos;t load menu</p>
+                  <p className="mt-1 text-xs text-[#5E6B71]">{menuError}</p>
                   <button
                     type="button"
                     onClick={() => void loadMenu(selectedRest.id)}
-                    className="mt-4 rounded-full bg-[#00A082] px-5 py-2 text-xs font-bold text-white"
+                    className="mt-4 rounded-full bg-[#C94026] px-5 py-2 text-xs font-bold text-white"
                   >
                     Try Again
                   </button>
@@ -1643,19 +1643,19 @@ export default function CustomerPortal({
                           !m.in_stock
                             ? "border-neutral-200 opacity-55"
                             : qty > 0
-                            ? "border-[#00A082] shadow-md"
+                            ? "border-[#C94026] shadow-md"
                             : "border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm"
                         }`}
                       >
                         <div className="flex min-w-0 flex-1 flex-col justify-between">
                           <div>
-                            <h3 className="text-sm font-extrabold text-[#1D1D1D]">{m.name}</h3>
-                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#6E6E6E]">
+                            <h3 className="text-sm font-extrabold text-[#16252B]">{m.name}</h3>
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5E6B71]">
                               {m.description}
                             </p>
                           </div>
                           <div className="mt-3 flex items-center gap-2">
-                            <span className="font-mono text-sm font-extrabold tabular-nums text-[#1D1D1D]">
+                            <span className="font-mono text-sm font-extrabold tabular-nums text-[#16252B]">
                               KES {m.price_kes.toLocaleString()}
                             </span>
                             {!m.in_stock && (
@@ -1678,7 +1678,7 @@ export default function CustomerPortal({
                           {m.in_stock && (
                             <div className="absolute -bottom-2 -right-2">
                               {qty > 0 ? (
-                                <div className="flex items-center gap-1 rounded-full bg-[#00A082] p-0.5 text-white shadow-md">
+                                <div className="flex items-center gap-1 rounded-full bg-[#C94026] p-0.5 text-white shadow-md">
                                   <button
                                     type="button"
                                     onClick={() => updateQty(m.id, -1)}
@@ -1704,7 +1704,7 @@ export default function CustomerPortal({
                                   type="button"
                                   onClick={() => addToCart(m)}
                                   aria-label={`Add ${m.name}`}
-                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E6F5F2] text-[#00A082] shadow-md ring-2 ring-white transition hover:bg-[#00A082] hover:text-white"
+                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FCEAE0] text-[#C94026] shadow-md ring-2 ring-white transition hover:bg-[#C94026] hover:text-white"
                                 >
                                   <Plus className="h-4 w-4 stroke-[2.5]" />
                                 </button>
@@ -1722,16 +1722,16 @@ export default function CustomerPortal({
             {/* Sticky Desktop "Your Order" Glovo Card */}
             <aside className="hidden lg:col-span-4 lg:block">
               <div className="sticky top-24 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
-                <h2 className="text-center text-xl font-extrabold text-[#1D1D1D]">Your order</h2>
+                <h2 className="text-center text-xl font-extrabold text-[#16252B]">Your order</h2>
 
                 {cart.length === 0 ? (
                   <div className="py-10 text-center">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FFF3D6] text-[#1D1D1D]">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FFF3EC] text-[#16252B]">
                       <ShoppingBag className="h-7 w-7" />
                     </div>
-                    <p className="mt-4 text-xs leading-relaxed text-[#6E6E6E]">
+                    <p className="mt-4 text-xs leading-relaxed text-[#5E6B71]">
                       You haven&apos;t added any dishes yet. Tap the{" "}
-                      <strong className="text-[#00A082]">+</strong> button on any meal to start your
+                      <strong className="text-[#C94026]">+</strong> button on any meal to start your
                       order.
                     </p>
                   </div>
@@ -1744,8 +1744,8 @@ export default function CustomerPortal({
                           className="flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="truncate font-bold text-[#1D1D1D]">{c.item.name}</p>
-                            <p className="font-mono text-[11px] text-[#6E6E6E]">
+                            <p className="truncate font-bold text-[#16252B]">{c.item.name}</p>
+                            <p className="font-mono text-[11px] text-[#5E6B71]">
                               KES {(c.item.price_kes * c.quantity).toLocaleString()}
                             </p>
                           </div>
@@ -1753,7 +1753,7 @@ export default function CustomerPortal({
                             <button
                               type="button"
                               onClick={() => updateQty(c.item.id, -1)}
-                              className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1D1D1D] shadow-xs"
+                              className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#16252B] shadow-xs"
                             >
                               <Minus className="h-3 w-3" />
                             </button>
@@ -1763,7 +1763,7 @@ export default function CustomerPortal({
                             <button
                               type="button"
                               onClick={() => updateQty(c.item.id, 1)}
-                              className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1D1D1D] shadow-xs"
+                              className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#16252B] shadow-xs"
                             >
                               <Plus className="h-3 w-3" />
                             </button>
@@ -1773,15 +1773,15 @@ export default function CustomerPortal({
                     </div>
 
                     <div className="space-y-1.5 border-t border-neutral-100 pt-3 text-xs">
-                      <div className="flex justify-between text-[#6E6E6E]">
+                      <div className="flex justify-between text-[#5E6B71]">
                         <span>Subtotal</span>
                         <span className="font-mono">KES {subtotal.toLocaleString()}</span>
                       </div>
-                      <div className="flex justify-between text-[#6E6E6E]">
+                      <div className="flex justify-between text-[#5E6B71]">
                         <span>Delivery</span>
                         <span className="font-mono">KES {deliveryFee.toLocaleString()}</span>
                       </div>
-                      <div className="flex justify-between pt-2 text-sm font-extrabold text-[#1D1D1D]">
+                      <div className="flex justify-between pt-2 text-sm font-extrabold text-[#16252B]">
                         <span>Total</span>
                         <span className="font-mono">KES {total.toLocaleString()}</span>
                       </div>
@@ -1790,7 +1790,7 @@ export default function CustomerPortal({
                     <button
                       type="button"
                       onClick={() => setCartOpen(true)}
-                      className="w-full rounded-full bg-[#00A082] py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#00846B]"
+                      className="w-full rounded-full bg-[#C94026] py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#AD341D]"
                     >
                       Order {cartCount} for KES {total.toLocaleString()}
                     </button>
@@ -1808,10 +1808,10 @@ export default function CustomerPortal({
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="flex w-full items-center justify-between rounded-full bg-[#00A082] px-6 py-4 text-white shadow-2xl transition hover:bg-[#00846B]"
+            className="flex w-full items-center justify-between rounded-full bg-[#C94026] px-6 py-4 text-white shadow-2xl transition hover:bg-[#AD341D]"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#FFC244] px-1.5 font-mono text-xs font-extrabold text-[#1D1D1D]">
+              <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#163844] px-1.5 font-mono text-xs font-extrabold text-white">
                 {cartCount}
               </span>
               <span className="text-sm font-extrabold">View Your Order</span>
@@ -1825,18 +1825,18 @@ export default function CustomerPortal({
 
       {/* Slide-Over Checkout Basket Drawer */}
       {cartOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-[#1D1D1D]/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-40 flex justify-end bg-[#16252B]/50 backdrop-blur-xs">
           <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-neutral-100 px-6 py-4">
               <div>
-                <h2 className="text-lg font-extrabold text-[#1D1D1D]">Checkout</h2>
-                {cartRest && <p className="text-xs text-[#6E6E6E]">{cartRest.name}</p>}
+                <h2 className="text-lg font-extrabold text-[#16252B]">Checkout</h2>
+                {cartRest && <p className="text-xs text-[#5E6B71]">{cartRest.name}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close basket"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-[#1D1D1D] hover:bg-neutral-200"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-[#16252B] hover:bg-neutral-200"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1846,7 +1846,7 @@ export default function CustomerPortal({
               {cart.length === 0 ? (
                 <div className="py-20 text-center">
                   <ShoppingBag className="mx-auto h-10 w-10 text-neutral-300" />
-                  <p className="mt-3 text-sm font-bold text-[#1D1D1D]">Your basket is empty</p>
+                  <p className="mt-3 text-sm font-bold text-[#16252B]">Your basket is empty</p>
                 </div>
               ) : (
                 <div className="space-y-5">
@@ -1854,8 +1854,8 @@ export default function CustomerPortal({
                     {cart.map((c) => (
                       <div key={c.item.id} className="flex items-center justify-between gap-3 py-3">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-[#1D1D1D]">{c.item.name}</p>
-                          <p className="font-mono text-xs text-[#6E6E6E]">
+                          <p className="truncate text-sm font-bold text-[#16252B]">{c.item.name}</p>
+                          <p className="font-mono text-xs text-[#5E6B71]">
                             KES {c.item.price_kes.toLocaleString()} each
                           </p>
                         </div>
@@ -1863,7 +1863,7 @@ export default function CustomerPortal({
                           <button
                             type="button"
                             onClick={() => updateQty(c.item.id, -1)}
-                            className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1D1D1D] shadow-xs"
+                            className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#16252B] shadow-xs"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
@@ -1873,7 +1873,7 @@ export default function CustomerPortal({
                           <button
                             type="button"
                             onClick={() => updateQty(c.item.id, 1)}
-                            className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#1D1D1D] shadow-xs"
+                            className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#16252B] shadow-xs"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
@@ -1883,22 +1883,22 @@ export default function CustomerPortal({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-extrabold text-[#1D1D1D]">
+                    <label className="mb-1.5 block text-xs font-extrabold text-[#16252B]">
                       Delivery address
                     </label>
-                    <div className="flex items-center rounded-2xl border border-neutral-300 px-3.5 py-2.5 focus-within:border-[#00A082]">
-                      <MapPin className="mr-2 h-4 w-4 shrink-0 text-[#00A082]" />
+                    <div className="flex items-center rounded-2xl border border-neutral-300 px-3.5 py-2.5 focus-within:border-[#C94026]">
+                      <MapPin className="mr-2 h-4 w-4 shrink-0 text-[#C94026]" />
                       <input
                         type="text"
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        className="w-full text-xs font-medium text-[#1D1D1D] outline-none"
+                        className="w-full text-xs font-medium text-[#16252B] outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <span className="mb-1.5 block text-xs font-extrabold text-[#1D1D1D]">
+                    <span className="mb-1.5 block text-xs font-extrabold text-[#16252B]">
                       Payment method
                     </span>
                     <div className="grid grid-cols-2 gap-2">
@@ -1907,8 +1907,8 @@ export default function CustomerPortal({
                         onClick={() => setPayMethod("mpesa")}
                         className={`flex items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-bold transition ${
                           payMethod === "mpesa"
-                            ? "border-[#00A082] bg-[#E6F5F2] text-[#00A082]"
-                            : "border-neutral-200 text-[#6E6E6E]"
+                            ? "border-[#C94026] bg-[#FCEAE0] text-[#C94026]"
+                            : "border-neutral-200 text-[#5E6B71]"
                         }`}
                       >
                         <Smartphone className="h-3.5 w-3.5" />
@@ -1919,8 +1919,8 @@ export default function CustomerPortal({
                         onClick={() => setPayMethod("card")}
                         className={`flex items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-bold transition ${
                           payMethod === "card"
-                            ? "border-[#00A082] bg-[#E6F5F2] text-[#00A082]"
-                            : "border-neutral-200 text-[#6E6E6E]"
+                            ? "border-[#C94026] bg-[#FCEAE0] text-[#C94026]"
+                            : "border-neutral-200 text-[#5E6B71]"
                         }`}
                       >
                         <CreditCard className="h-3.5 w-3.5" />
@@ -1931,42 +1931,42 @@ export default function CustomerPortal({
 
                   {payMethod === "mpesa" ? (
                     <div>
-                      <label className="mb-1.5 block text-xs font-extrabold text-[#1D1D1D]">
+                      <label className="mb-1.5 block text-xs font-extrabold text-[#16252B]">
                         Safaricom M-Pesa number
                       </label>
-                      <div className="flex items-center rounded-2xl border border-neutral-300 px-3.5 py-2.5 focus-within:border-[#00A082]">
-                        <Phone className="mr-2 h-4 w-4 text-[#00A082]" />
+                      <div className="flex items-center rounded-2xl border border-neutral-300 px-3.5 py-2.5 focus-within:border-[#C94026]">
+                        <Phone className="mr-2 h-4 w-4 text-[#C94026]" />
                         <input
                           type="tel"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="0722123456"
-                          className="w-full font-mono text-xs text-[#1D1D1D] outline-none"
+                          className="w-full font-mono text-xs text-[#16252B] outline-none"
                         />
                       </div>
                     </div>
                   ) : (
                     <div className="grid grid-cols-3 gap-2">
                       <div className="col-span-2">
-                        <label className="mb-1.5 block text-xs font-extrabold text-[#1D1D1D]">
+                        <label className="mb-1.5 block text-xs font-extrabold text-[#16252B]">
                           Card number
                         </label>
                         <input
                           type="text"
                           value={cardNumber}
                           onChange={(e) => setCardNumber(e.target.value)}
-                          className="w-full rounded-2xl border border-neutral-300 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#00A082]"
+                          className="w-full rounded-2xl border border-neutral-300 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#C94026]"
                         />
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-xs font-extrabold text-[#1D1D1D]">
+                        <label className="mb-1.5 block text-xs font-extrabold text-[#16252B]">
                           Expiry
                         </label>
                         <input
                           type="text"
                           value={cardExpiry}
                           onChange={(e) => setCardExpiry(e.target.value)}
-                          className="w-full rounded-2xl border border-neutral-300 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#00A082]"
+                          className="w-full rounded-2xl border border-neutral-300 px-3.5 py-2.5 font-mono text-xs outline-none focus:border-[#C94026]"
                         />
                       </div>
                     </div>
@@ -1984,15 +1984,15 @@ export default function CustomerPortal({
             {cart.length > 0 && (
               <div className="border-t border-neutral-100 bg-neutral-50 px-6 py-5">
                 <div className="mb-4 space-y-1.5 text-xs">
-                  <div className="flex justify-between text-[#6E6E6E]">
+                  <div className="flex justify-between text-[#5E6B71]">
                     <span>Subtotal</span>
                     <span className="font-mono">KES {subtotal.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-[#6E6E6E]">
+                  <div className="flex justify-between text-[#5E6B71]">
                     <span>Delivery fee</span>
                     <span className="font-mono">KES {deliveryFee.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between border-t border-neutral-200 pt-2.5 text-base font-extrabold text-[#1D1D1D]">
+                  <div className="flex justify-between border-t border-neutral-200 pt-2.5 text-base font-extrabold text-[#16252B]">
                     <span>Total</span>
                     <span className="font-mono">KES {total.toLocaleString()}</span>
                   </div>
@@ -2002,7 +2002,7 @@ export default function CustomerPortal({
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleCheckout()}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#00A082] py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#00846B] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C94026] py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#AD341D] disabled:opacity-60"
                 >
                   {submitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -2015,8 +2015,8 @@ export default function CustomerPortal({
                   )}
                 </button>
 
-                <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] text-[#6E6E6E]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#00A082]" />
+                <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[10px] text-[#5E6B71]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#C94026]" />
                   Your phone and address stay private after delivery
                 </p>
               </div>
@@ -2027,20 +2027,20 @@ export default function CustomerPortal({
 
       {/* Payment Confirmation Modal */}
       {paymentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1D]/55 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16252B]/55 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-2xl">
             {paymentModal.status === "WAITING" && (
               <>
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F5F2] text-[#00A082]">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FCEAE0] text-[#C94026]">
                   <Loader2 className="h-7 w-7 animate-spin" />
                 </div>
-                <h3 className="mt-4 text-xl font-extrabold text-[#1D1D1D]">
+                <h3 className="mt-4 text-xl font-extrabold text-[#16252B]">
                   Check Your Phone for M-Pesa
                 </h3>
-                <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[#00A082]">
+                <p className="mt-1 font-mono text-sm font-bold tabular-nums text-[#C94026]">
                   KES {paymentModal.amount.toLocaleString()} · {paymentModal.phone}
                 </p>
-                <p className="mt-3 rounded-2xl bg-neutral-50 p-4 text-xs leading-relaxed text-[#6E6E6E]">
+                <p className="mt-3 rounded-2xl bg-neutral-50 p-4 text-xs leading-relaxed text-[#5E6B71]">
                   {paymentModal.message}
                 </p>
                 <div className="mt-5 space-y-2.5">
@@ -2048,7 +2048,7 @@ export default function CustomerPortal({
                     type="button"
                     disabled={checkingStatus}
                     onClick={() => void checkPaymentStatus(paymentModal.checkoutRequestId)}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#00A082] py-3 text-sm font-bold text-white hover:bg-[#00846B]"
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C94026] py-3 text-sm font-bold text-white hover:bg-[#AD341D]"
                   >
                     {checkingStatus && <Loader2 className="h-4 w-4 animate-spin" />}
                     I&apos;ve Completed Payment
@@ -2057,14 +2057,14 @@ export default function CustomerPortal({
                     type="button"
                     disabled={checkingStatus}
                     onClick={() => void approveSimulated()}
-                    className="w-full rounded-full bg-[#FFF3D6] py-2.5 text-xs font-extrabold text-[#1D1D1D] transition hover:bg-[#FFC244]"
+                    className="w-full rounded-full bg-[#FFF3EC] py-2.5 text-xs font-extrabold text-[#16252B] transition hover:bg-[#FCE5D4]"
                   >
                     Confirm Demo Payment
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentModal(null)}
-                    className="w-full rounded-full border border-neutral-200 py-2.5 text-xs font-bold text-[#6E6E6E] hover:bg-neutral-50"
+                    className="w-full rounded-full border border-neutral-200 py-2.5 text-xs font-bold text-[#5E6B71] hover:bg-neutral-50"
                   >
                     Cancel &amp; Return to Basket
                   </button>
@@ -2074,16 +2074,16 @@ export default function CustomerPortal({
 
             {paymentModal.status === "PAID" && (
               <>
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F5F2] text-[#00A082]">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-[#0F8A5F]">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
-                <h3 className="mt-4 text-xl font-extrabold text-[#1D1D1D]">Order Confirmed!</h3>
+                <h3 className="mt-4 text-xl font-extrabold text-[#16252B]">Order Confirmed!</h3>
                 {paymentModal.receipt && (
-                  <p className="mt-1 font-mono text-xs font-bold text-[#00A082]">
+                  <p className="mt-1 font-mono text-xs font-bold text-[#C94026]">
                     Receipt {paymentModal.receipt}
                   </p>
                 )}
-                <p className="mt-2 text-xs leading-relaxed text-[#6E6E6E]">
+                <p className="mt-2 text-xs leading-relaxed text-[#5E6B71]">
                   {paymentModal.message}
                 </p>
                 <button
@@ -2093,7 +2093,7 @@ export default function CustomerPortal({
                     setPaymentModal(null);
                     onSwitchTab("orders");
                   }}
-                  className="mt-6 w-full rounded-full bg-[#00A082] py-3.5 text-sm font-extrabold text-white hover:bg-[#00846B]"
+                  className="mt-6 w-full rounded-full bg-[#C94026] py-3.5 text-sm font-extrabold text-white hover:bg-[#AD341D]"
                 >
                   Track Live Delivery
                 </button>
@@ -2105,7 +2105,7 @@ export default function CustomerPortal({
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
                   <XCircle className="h-8 w-8" />
                 </div>
-                <h3 className="mt-4 text-xl font-extrabold text-[#1D1D1D]">
+                <h3 className="mt-4 text-xl font-extrabold text-[#16252B]">
                   Payment Not Completed
                 </h3>
                 <p className="mt-2 rounded-2xl bg-red-50 p-3.5 text-xs text-red-700">
@@ -2117,7 +2117,7 @@ export default function CustomerPortal({
                     setPaymentModal(null);
                     setCartOpen(true);
                   }}
-                  className="mt-5 w-full rounded-full bg-[#1D1D1D] py-3 text-sm font-bold text-white"
+                  className="mt-5 w-full rounded-full bg-[#16252B] py-3 text-sm font-bold text-white"
                 >
                   Return to Basket
                 </button>

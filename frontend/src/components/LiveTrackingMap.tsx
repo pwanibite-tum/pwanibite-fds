@@ -19,7 +19,7 @@ const makePin = (label: string, bg: string, textColor = "#FFFFFF", pulsing = fal
     html: `<div style="position:relative;display:inline-flex;align-items:center;gap:6px;background:${bg};color:${textColor};padding:6px 12px;border-radius:9999px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 6px 18px rgba(29,29,29,0.22);border:2px solid #FFFFFF;">
       ${
         pulsing
-          ? `<span style="position:relative;display:inline-flex;width:8px;height:8px;"><span class="rider-pulse-ring" style="position:absolute;inset:0;border-radius:999px;background:#1D1D1D;"></span><span style="position:relative;display:inline-flex;width:8px;height:8px;border-radius:999px;background:#1D1D1D;"></span></span>`
+          ? `<span style="position:relative;display:inline-flex;width:8px;height:8px;"><span class="rider-pulse-ring" style="position:absolute;inset:0;border-radius:999px;background:#FFFFFF;"></span><span style="position:relative;display:inline-flex;width:8px;height:8px;border-radius:999px;background:#FFFFFF;"></span></span>`
           : `<span style="width:6px;height:6px;border-radius:999px;background:currentColor;opacity:0.85;"></span>`
       }
       <span>${label}</span>
@@ -28,9 +28,9 @@ const makePin = (label: string, bg: string, textColor = "#FFFFFF", pulsing = fal
     iconAnchor: [56, 16],
   });
 
-const restaurantIcon = makePin("Kitchen", "#00A082", "#FFFFFF");
-const customerIcon = makePin("Drop-off", "#1D1D1D", "#FFFFFF");
-const riderIcon = makePin("Rider Live", "#FFC244", "#1D1D1D", true);
+const restaurantIcon = makePin("Kitchen", "#163844", "#FFFFFF");
+const customerIcon = makePin("Drop-off", "#16252B", "#FFFFFF");
+const riderIcon = makePin("Rider Live", "#C94026", "#FFFFFF", true);
 
 function MapViewportSync({ center }: { center: [number, number] }) {
   const map = useMap();
@@ -46,9 +46,9 @@ function RecenterControl({ center }: { center: [number, number] }) {
     <button
       type="button"
       onClick={() => map.flyTo(center, 16, { duration: 0.75 })}
-      className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#1D1D1D] shadow-md transition hover:bg-neutral-50"
+      className="absolute right-3 top-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#16252B] shadow-md transition hover:bg-neutral-50"
     >
-      <Crosshair className="h-3.5 w-3.5 text-[#00A082]" />
+      <Crosshair className="h-3.5 w-3.5 text-[#C94026]" />
       Recenter
     </button>
   );
@@ -85,23 +85,23 @@ export default function LiveTrackingMap({
 
         <Marker position={restaurantPos} icon={restaurantIcon} zIndexOffset={100}>
           <Popup>
-            <div className="font-bold text-[#00A082]">{restaurantName}</div>
-            <div className="text-[11px] text-[#6E6E6E]">Preparing your order</div>
+            <div className="font-bold text-[#C94026]">{restaurantName}</div>
+            <div className="text-[11px] text-[#5E6B71]">Preparing your order</div>
           </Popup>
         </Marker>
 
         <Marker position={customerPos} icon={customerIcon} zIndexOffset={200}>
           <Popup>
-            <div className="font-bold text-[#1D1D1D]">Your Drop-off</div>
-            <div className="text-[11px] text-[#6E6E6E]">{deliveryAddress}</div>
+            <div className="font-bold text-[#16252B]">Your Drop-off</div>
+            <div className="text-[11px] text-[#5E6B71]">{deliveryAddress}</div>
           </Popup>
         </Marker>
 
         {riderPos && (
           <Marker position={riderPos} icon={riderIcon} zIndexOffset={300}>
             <Popup>
-              <div className="font-bold text-[#1D1D1D]">Delivery Rider</div>
-              <div className="text-[11px] text-[#6E6E6E]">Heading to your door</div>
+              <div className="font-bold text-[#16252B]">Delivery Rider</div>
+              <div className="text-[11px] text-[#5E6B71]">Heading to your door</div>
             </Popup>
           </Marker>
         )}
@@ -109,7 +109,7 @@ export default function LiveTrackingMap({
         <Polyline
           positions={pathPoints}
           pathOptions={{
-            color: "#00A082",
+            color: "#C94026",
             weight: 4,
             opacity: 0.9,
             dashArray: "8 8",
@@ -117,10 +117,10 @@ export default function LiveTrackingMap({
         />
       </MapContainer>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#1D1D1D] shadow-md backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#16252B] shadow-md backdrop-blur">
         <span
           className={`h-2.5 w-2.5 rounded-full ${
-            riderPos ? "bg-[#FFC244] animate-pulse" : "bg-[#00A082]"
+            riderPos ? "bg-[#C94026] animate-pulse" : "bg-[#163844]"
           }`}
         />
         <span>{riderPos ? "Rider on the way" : "Mombasa delivery zone"}</span>
