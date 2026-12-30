@@ -1517,17 +1517,17 @@ export default function CustomerPortal({
         /* ==================== RESTAURANT MENU STOREFRONT ==================== */
         <div className="min-h-screen bg-[#FAFAFA] pb-24">
           {/* Restaurant Hero Banner */}
-          <div className="relative h-48 w-full bg-neutral-200 sm:h-60">
+          <div className="relative h-52 w-full overflow-hidden bg-neutral-200 sm:h-64">
             <img
               src={
                 selectedRest.banner_url ||
                 "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80"
               }
               alt={selectedRest.name}
-              className="h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-            <div className="mx-auto flex h-full max-w-6xl flex-col justify-between px-4 py-5 sm:px-6">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/15" />
+            <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col justify-between px-4 py-5 sm:px-6">
               <div>
                 <button
                   type="button"
