@@ -8,7 +8,7 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { PwaniBiteLogo } from "../components/GlovoIllustrations";
 import { useAppStore } from "../store/useAppStore";
@@ -47,6 +47,15 @@ export default function AuthPanel({
   const [dpaAccepted, setDpaAccepted] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isModal]);
 
   const normalizePhone = (raw: string) => {
     const digits = raw.replace(/\D/g, "");
@@ -320,11 +329,16 @@ export default function AuthPanel({
   if (isModal) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1D]/55 p-4 backdrop-blur-xs"
+        className="fixed inset-0 z-50 overflow-y-auto bg-[#1D1D1D]/55 backdrop-blur-sm"
         onClick={onClose}
       >
-        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[440px]">
-          {innerCard}
+        <div className="flex min-h-full justify-center p-4 sm:py-8">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="my-auto w-full max-w-[440px]"
+          >
+            {innerCard}
+          </div>
         </div>
       </div>
     );
