@@ -3,40 +3,63 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  MapPin,
+  Mail,
   ShieldCheck,
-  UtensilsCrossed,
+  Smartphone,
+  X,
 } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { api } from "../api/client";
+import { PwaniBiteLogo } from "../components/GlovoIllustrations";
 import { useAppStore } from "../store/useAppStore";
 import { User, UserRole } from "../types";
 
-const DEMO_ACCOUNTS = [
-  { label: "Customer", meta: "Order & Track", email: "student@tumfds.ac.ke" },
-  { label: "Vendor", meta: "Manage Kitchen", email: "vendor@tumfds.ac.ke" },
-  { label: "Rider", meta: "Deliver Orders", email: "rider@tumfds.ac.ke" },
-  { label: "Admin", meta: "Full Access", email: "ian@tumfds.ac.ke" },
+interface AuthPanelProps {
+  isModal?: boolean;
+  initialMode?: "login" | "register";
+  initialRole?: UserRole;
+  onClose?: () => void;
+  onSuccess?: () => void;
+}
+
+const QUICK_ROLES = [
+  { label: "Customer", email: "student@tumfds.ac.ke" },
+  { label: "Kitchen Partner", email: "vendor@tumfds.ac.ke" },
+  { label: "Delivery Rider", email: "rider@tumfds.ac.ke" },
+  { label: "Admin", email: "ian@tumfds.ac.ke" },
 ];
 
-export default function AuthPanel() {
+export default function AuthPanel({
+  isModal = false,
+  initialMode = "login",
+  initialRole = "customer",
+  onClose,
+  onSuccess,
+}: AuthPanelProps) {
   const setAuth = useAppStore((s) => s.setAuth);
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("student@tumfds.ac.ke");
-  const [phone, setPhone] = useState("0712345678");
+  const [phone, setPhone] = useState("712345678");
   const [password, setPassword] = useState("Password123!");
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<UserRole>("customer");
+  const [role, setRole] = useState<UserRole>(initialRole);
   const [dpaAccepted, setDpaAccepted] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const normalizePhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (digits.startsWith("254")) return `0${digits.slice(3)}`;
+    if (digits.startsWith("0")) return digits;
+    return `0${digits}`;
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
     if (mode === "register" && !dpaAccepted) {
-      setError("Please accept the Kenya Data Protection Act (2019) privacy notice.");
+      setError("Please accept the privacy notice to continue.");
       return;
     }
     setLoading(true);
@@ -45,13 +68,21 @@ export default function AuthPanel() {
       const payload =
         mode === "login"
           ? { email, password }
-          : { full_name: fullName, email, phone, password, role };
+          : {
+              full_name: fullName,
+              email,
+              phone: normalizePhone(phone),
+              password,
+              role,
+            };
       const res = await api.post<{ user: User; access_token: string }>(endpoint, payload);
       setAuth(res.data.user, res.data.access_token);
+      onSuccess?.();
+      onClose?.();
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-        "Unable to sign in right now. Please check your connection and try again.";
+        "Could not sign in right now. Please check your details and try again.";
       setError(msg);
     } finally {
       setLoading(false);
@@ -67,279 +98,241 @@ export default function AuthPanel() {
         password: "Password123!",
       });
       setAuth(res.data.user, res.data.access_token);
+      onSuccess?.();
+      onClose?.();
     } catch {
-      setError("Quick sign-in could not connect right now. Please try again in a moment.");
+      setError("Could not connect right now. Please wait a few seconds and try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F6F5F1] lg:grid lg:grid-cols-12">
-      {/* Left Architectural Brand & Telemetry Column */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0B2F2C] p-8 text-white lg:col-span-5 lg:flex xl:p-10">
-        <div className="bg-coastal-grid pointer-events-none absolute inset-0" />
+  const innerCard = (
+    <div className="relative w-full max-w-[440px] rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+      {isModal && onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-[#1D1D1D] transition hover:bg-neutral-200"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
 
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-            <UtensilsCrossed className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <p className="text-lg font-extrabold tracking-tight text-white">PwaniBite</p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-teal-200/75">
-              Mombasa Food Delivery
-            </p>
-          </div>
+      <div className="mb-5 text-center">
+        <div className="mb-3 flex justify-center">
+          <PwaniBiteLogo size="md" />
         </div>
+        <h2 className="text-3xl font-extrabold tracking-tight text-[#1D1D1D]">
+          {mode === "login" ? "Welcome" : "Create account"}
+        </h2>
+        <p className="mt-1.5 text-sm text-[#6E6E6E]">
+          {mode === "login"
+            ? "Continue with your email or pick a quick account below"
+            : role === "rider"
+            ? "Sign up as a PwaniBite delivery rider in Mombasa"
+            : role === "vendor"
+            ? "Register your kitchen and start receiving orders"
+            : "Join PwaniBite for fast coastal food delivery"}
+        </p>
+      </div>
 
-        <div className="relative z-10 max-w-md space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-teal-100">
-            <MapPin className="h-3.5 w-3.5 text-[#E07A5F]" />
-            Tudor &amp; Mombasa Island Corridor
-          </div>
+      {/* Login / Register Toggle */}
+      <div className="mb-5 grid grid-cols-2 rounded-full bg-neutral-100 p-1">
+        <button
+          type="button"
+          onClick={() => {
+            setMode("login");
+            setError("");
+          }}
+          className={`rounded-full py-2 text-xs font-bold transition ${
+            mode === "login" ? "bg-white text-[#1D1D1D] shadow-sm" : "text-[#6E6E6E]"
+          }`}
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("register");
+            setError("");
+          }}
+          className={`rounded-full py-2 text-xs font-bold transition ${
+            mode === "register" ? "bg-white text-[#1D1D1D] shadow-sm" : "text-[#6E6E6E]"
+          }`}
+        >
+          Register
+        </button>
+      </div>
 
-          <h1 className="text-4xl font-extrabold leading-[1.12] tracking-tight text-white">
-            Independent coastal kitchens, dispatched in real time.
-          </h1>
-
-          <p className="text-sm leading-relaxed text-teal-100/80">
-            Order fresh coastal meals from independent neighborhood kitchens, pay in seconds with
-            M-Pesa or card, and follow your rider right to your door.
-          </p>
-
-          <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-black/20 backdrop-blur-sm">
-            <div className="flex items-center justify-between px-4 py-3 text-xs">
-              <span className="text-teal-100/70">Average Delivery</span>
-              <span className="font-medium text-white">15–25 minutes</span>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3 text-xs">
-              <span className="text-teal-100/70">Payment Options</span>
-              <span className="font-medium text-white">M-Pesa & Card</span>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3 text-xs">
-              <span className="text-teal-100/70">Privacy Protected</span>
-              <span className="font-medium text-emerald-300">Details hidden after drop-off</span>
-            </div>
-          </div>
+      {error && (
+        <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+          {error}
         </div>
+      )}
 
-        <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5 text-[11px] text-teal-100/60">
-          <span>Serving Tudor & Mombasa Island</span>
-          <span>Open Daily</span>
-        </div>
-      </aside>
-
-      {/* Right Authentication Surface */}
-      <section className="flex min-h-screen flex-col justify-center px-5 py-6 sm:px-8 lg:col-span-7 lg:px-12">
-        <div className="mx-auto w-full max-w-[420px]">
-          {/* Mobile Brand Lockup */}
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0D4A45] text-white">
-              <UtensilsCrossed className="h-4 w-4" />
-            </div>
-            <span className="text-lg font-extrabold tracking-tight text-[#141413]">PwaniBite</span>
-          </div>
-
-          <div className="mb-4">
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#141413]">
-              {mode === "login" ? "Sign in to your account" : "Create your PwaniBite account"}
-            </h2>
-            <p className="mt-1 text-sm text-[#57534E]">
-              {mode === "login"
-                ? "Order from nearby Mombasa kitchens or manage live dispatches."
-                : "Register as a customer, partner kitchen, or delivery rider."}
-            </p>
-          </div>
-
-          {/* Mode Toggle */}
-          <div className="mb-4 grid grid-cols-2 rounded-xl border border-[#E6E4DD] bg-[#EDEBE4] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setError("");
-              }}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
-                mode === "login"
-                  ? "bg-white text-[#141413] shadow-sm"
-                  : "text-[#57534E] hover:text-[#141413]"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setError("");
-              }}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
-                mode === "register"
-                  ? "bg-white text-[#141413] shadow-sm"
-                  : "text-[#57534E] hover:text-[#141413]"
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
-
-          {error && (
-            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800">
-              {error}
-            </div>
-          )}
-
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-3.5 rounded-2xl border border-[#E6E4DD] bg-white p-5"
-          >
-            {mode === "register" && (
-              <>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Amina Hassan"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-xl border border-[#D9D6CD] bg-white px-3.5 py-2.5 text-sm text-[#141413] outline-none transition placeholder:text-[#A39E95] focus:border-[#0D4A45] focus:ring-2 focus:ring-[#0D4A45]/15"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
-                      M-Pesa Phone
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="0712345678"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full rounded-xl border border-[#D9D6CD] bg-white px-3.5 py-2.5 font-mono text-sm text-[#141413] outline-none transition placeholder:text-[#A39E95] focus:border-[#0D4A45] focus:ring-2 focus:ring-[#0D4A45]/15"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
-                      Account Role
-                    </label>
-                    <select
-                      value={role}
-                      onChange={(e) => setRole(e.target.value as UserRole)}
-                      className="w-full rounded-xl border border-[#D9D6CD] bg-white px-3 py-2.5 text-sm text-[#141413] outline-none transition focus:border-[#0D4A45] focus:ring-2 focus:ring-[#0D4A45]/15"
-                    >
-                      <option value="customer">Customer</option>
-                      <option value="vendor">Restaurant Vendor</option>
-                      <option value="rider">Delivery Rider</option>
-                    </select>
-                  </div>
-                </div>
-              </>
-            )}
-
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        {mode === "register" && (
+          <>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#141413]">
-                Email Address
-              </label>
+              <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">Full name</label>
               <input
-                type="email"
+                type="text"
                 required
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-[#D9D6CD] bg-white px-3.5 py-2.5 text-sm text-[#141413] outline-none transition placeholder:text-[#A39E95] focus:border-[#0D4A45] focus:ring-2 focus:ring-[#0D4A45]/15"
+                placeholder="e.g. Amina Hassan"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none transition focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#141413]">Password</label>
-              <div className="relative">
+            <div className="grid grid-cols-12 gap-2.5">
+              <div className="col-span-4">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">Prefix</label>
+                <div className="flex h-[42px] items-center justify-center rounded-xl border border-neutral-300 bg-neutral-50 text-xs font-bold text-[#1D1D1D]">
+                  KE +254
+                </div>
+              </div>
+              <div className="col-span-8">
+                <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">Phone number</label>
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type="tel"
                   required
-                  placeholder="Enter password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-[#D9D6CD] bg-white py-2.5 pl-3.5 pr-10 text-sm text-[#141413] outline-none transition placeholder:text-[#A39E95] focus:border-[#0D4A45] focus:ring-2 focus:ring-[#0D4A45]/15"
+                  placeholder="712 345 678"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm text-[#1D1D1D] outline-none transition focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8A857E] hover:text-[#141413]"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
               </div>
             </div>
 
-            {mode === "register" && (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#CFE3E1] bg-[#EAF3F2]/60 p-3 text-xs leading-relaxed text-[#0B2F2C]">
-                <input
-                  type="checkbox"
-                  checked={dpaAccepted}
-                  onChange={(e) => setDpaAccepted(e.target.checked)}
-                  className="mt-0.5 accent-[#0D4A45]"
-                />
-                <span>
-                  <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-[#0D4A45]" />
-                  I agree to PwaniBite privacy terms under the{" "}
-                  <strong>Kenya Data Protection Act (2019)</strong>. Your phone number and delivery
-                  address are hidden from riders once delivered.
-                </span>
-              </label>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D4A45] py-2.5 text-sm font-semibold text-white transition hover:bg-[#093834] disabled:opacity-60"
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <span>{mode === "login" ? "Sign In" : "Create Account"}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Pilot Demo Switcher */}
-          <div className="mt-4">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A857E]">
-                Quick Demo Sign-In
-              </span>
-              <span className="text-[11px] text-[#8A857E]">Instant access</span>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">Account type</label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value as UserRole)}
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium text-[#1D1D1D] outline-none transition focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
+              >
+                <option value="customer">Customer (Order food)</option>
+                <option value="vendor">Restaurant Partner (Sell food)</option>
+                <option value="rider">Delivery Rider (Deliver orders)</option>
+              </select>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.email}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => void quickLogin(acct.email)}
-                  className="group flex items-center justify-between rounded-xl border border-[#E6E4DD] bg-white px-3.5 py-2.5 text-left transition hover:border-[#0D4A45] disabled:opacity-50"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-[#141413] group-hover:text-[#0D4A45]">
-                      {acct.label}
-                    </p>
-                    <p className="text-[11px] text-[#8A857E]">{acct.meta}</p>
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#B5B0A6] transition group-hover:translate-x-0.5 group-hover:text-[#0D4A45]" />
-                </button>
-              ))}
-            </div>
+          </>
+        )}
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">Email</label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="email"
+              required
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-xl border border-neutral-300 py-2.5 pl-10 pr-3.5 text-sm text-[#1D1D1D] outline-none transition focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
+            />
           </div>
         </div>
-      </section>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold text-[#1D1D1D]">Password</label>
+          <div className="relative">
+            <input
+              type={showPassword ? "text" : "password"}
+              required
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-xl border border-neutral-300 py-2.5 pl-3.5 pr-10 text-sm text-[#1D1D1D] outline-none transition focus:border-[#00A082] focus:ring-2 focus:ring-[#00A082]/20"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#1D1D1D]"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {mode === "register" && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-[#F2FAF8] p-3 text-[11px] leading-relaxed text-[#1D1D1D]">
+            <input
+              type="checkbox"
+              checked={dpaAccepted}
+              onChange={(e) => setDpaAccepted(e.target.checked)}
+              className="mt-0.5 accent-[#00A082]"
+            />
+            <span>
+              <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-[#00A082]" />
+              I agree to PwaniBite&apos;s privacy notice under the{" "}
+              <strong>Kenya Data Protection Act (2019)</strong>. Your phone and address are hidden
+              from riders once delivered.
+            </span>
+          </label>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#00A082] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#00846B] disabled:opacity-60"
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <>
+              <span>{mode === "login" ? "Continue with Email" : "Create Account"}</span>
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* Divider */}
+      <div className="my-5 flex items-center gap-3 text-xs font-medium text-[#6E6E6E]">
+        <div className="h-px flex-1 bg-neutral-200" />
+        <span>or try instantly as</span>
+        <div className="h-px flex-1 bg-neutral-200" />
+      </div>
+
+      {/* Glovo-Style Rounded Pill Secondary Buttons */}
+      <div className="grid grid-cols-2 gap-2">
+        {QUICK_ROLES.map((item) => (
+          <button
+            key={item.email}
+            type="button"
+            disabled={loading}
+            onClick={() => void quickLogin(item.email)}
+            className="flex items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-2.5 text-xs font-bold text-[#1D1D1D] transition hover:border-[#00A082] hover:bg-[#F2FAF8] hover:text-[#00A082] disabled:opacity-50"
+          >
+            <Smartphone className="h-3.5 w-3.5 text-[#00A082]" />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (isModal) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1D]/55 p-4 backdrop-blur-xs"
+        onClick={onClose}
+      >
+        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[440px]">
+          {innerCard}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#FFC244]/20 px-4 py-10">
+      {innerCard}
     </div>
   );
 }

@@ -5,10 +5,10 @@
 @layer base {
   html {
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    background-color: #F6F5F1;
-    color: #141413;
+    background-color: #FFFFFF;
+    color: #1D1D1D;
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 
   .tabular-nums {
@@ -16,53 +16,68 @@
   }
 }
 
-/* Subtle architectural grid background for auth telemetry panel */
-.bg-coastal-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
+.glovo-highlight {
+  background-color: #FFC244;
+  color: #1D1D1D;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-/* Refined Leaflet map chrome */
-.leaflet-container {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
-  background: #ECEAE3 !important;
+.glovo-white-highlight {
+  background-color: #FFFFFF;
+  color: #1D1D1D;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  font-weight: 800;
 }
 
-.leaflet-popup-content-wrapper {
-  border-radius: 12px !important;
-  border: 1px solid #E6E4DD !important;
-  box-shadow: 0 10px 25px -5px rgba(20, 20, 19, 0.14) !important;
-  padding: 2px !important;
+@keyframes hero-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1deg);
+  }
 }
 
-.leaflet-popup-content {
-  margin: 10px 12px !important;
-  font-size: 12px !important;
-  line-height: 1.4 !important;
-  color: #141413 !important;
-}
-
-.leaflet-control-attribution {
-  font-size: 9px !important;
-  background: rgba(255, 255, 255, 0.8) !important;
-  backdrop-filter: blur(4px);
+.animate-hero-float {
+  animation: hero-float 4.8s ease-in-out infinite;
 }
 
 @keyframes pulse-ring {
   0% {
     transform: scale(0.9);
-    opacity: 0.8;
+    opacity: 0.85;
   }
   70% {
-    transform: scale(1.7);
+    transform: scale(1.75);
     opacity: 0;
   }
   100% {
-    transform: scale(1.7);
+    transform: scale(1.75);
     opacity: 0;
   }
 }
 
 .rider-pulse-ring {
   animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+/* Clean Leaflet map styling */
+.leaflet-container {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+  background: #F4F4F0 !important;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: 0 12px 28px -6px rgba(29, 29, 29, 0.16) !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
 }
