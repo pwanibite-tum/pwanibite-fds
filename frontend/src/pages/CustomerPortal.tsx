@@ -141,9 +141,35 @@ export default function CustomerPortal({
       .finally(() => setLoadingMenu(false));
   }, [selectedRest]);
 
-  // WebSocket listener for pending M-Pesa payment
+  // Guarantee cart is cleared the moment any payment confirms
+  useEffect(() => {
+    if (paymentModal?.status === "PAID") {
+      useAppStore.getState().clearCart();
+    }
+  }, [paymentModal?.status]);
+
+  // WebSocket listener + 4s fallback polling for pending M-Pesa payment
   useEffect(() => {
     if (!paymentModal || paymentModal.status !== "WAITING") return;
+    let active = true;
+
+    const markPaid = (receipt?: string, orderId?: string) => {
+      if (!active) return;
+      useAppStore.getState().clearCart();
+      setPaymentModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: "PAID",
+              receipt: receipt || prev.receipt,
+              message: `Payment confirmed. Your receipt has been emailed to ${user?.email}.`,
+            }
+          : null
+      );
+      setTrackedOrderId(orderId || paymentModal.orderId);
+      void loadOrders();
+    };
+
     const ws = new WebSocket(`${WS_BASE_URL}?room=order:${paymentModal.orderId}`);
     ws.onmessage = (ev) => {
       try {
@@ -152,21 +178,10 @@ export default function CustomerPortal({
           status?: string;
           mpesa_receipt?: string;
         };
-        if (data.event === "order:status_updated" && data.status === "PAID") {
-          setPaymentModal((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  status: "PAID",
-                  receipt: data.mpesa_receipt,
-                  message: `Payment confirmed. Your receipt has been emailed to ${user?.email}.`,
-                }
-              : null
-          );
-          clearCart();
-          setTrackedOrderId(paymentModal.orderId);
-          void loadOrders();
-        } else if (data.event === "order:status_updated" && data.status === "CANCELLED") {
+        const st = data.status?.toUpperCase();
+        if (data.event === "order:status_updated" && (st === "PAID" || st === "COMPLETED")) {
+          markPaid(data.mpesa_receipt);
+        } else if (data.event === "order:status_updated" && (st === "CANCELLED" || st === "FAILED")) {
           setPaymentModal((prev) =>
             prev
               ? {
@@ -181,8 +196,42 @@ export default function CustomerPortal({
         // ignore malformed frames
       }
     };
-    return () => ws.close();
-  }, [paymentModal?.orderId, paymentModal?.status]);
+
+    const pollId = window.setInterval(async () => {
+      try {
+        const res = await api.get<{
+          state?: string;
+          status?: string;
+          order_id?: string;
+          mpesa_receipt?: string;
+          message?: string;
+        }>(`/payments/mpesa/status/${paymentModal.checkoutRequestId}`);
+        const st = (res.data.state || res.data.status || "").toUpperCase();
+        if (st === "PAID" || st === "COMPLETED") {
+          markPaid(res.data.mpesa_receipt, res.data.order_id);
+        } else if (st === "FAILED" || st === "CANCELLED") {
+          if (!active) return;
+          setPaymentModal((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  status: "FAILED",
+                  message: res.data.message || "Payment was not completed. Your basket is still saved.",
+                }
+              : null
+          );
+        }
+      } catch {
+        // retry on next interval
+      }
+    }, 4000);
+
+    return () => {
+      active = false;
+      ws.close();
+      window.clearInterval(pollId);
+    };
+  }, [paymentModal?.orderId, paymentModal?.checkoutRequestId, paymentModal?.status]);
 
   // Live WebSocket tracking for active order status & rider GPS
   useEffect(() => {
@@ -324,13 +373,16 @@ export default function CustomerPortal({
     setCheckingStatus(true);
     try {
       const res = await api.get<{
-        state: "PAID" | "PENDING" | "FAILED";
+        state?: string;
+        status?: string;
         order_id?: string;
         mpesa_receipt?: string;
-        message: string;
+        message?: string;
       }>(`/payments/mpesa/status/${checkoutRequestId}`);
 
-      if (res.data.state === "PAID") {
+      const st = (res.data.state || res.data.status || "").toUpperCase();
+      if (st === "PAID" || st === "COMPLETED") {
+        useAppStore.getState().clearCart();
         setPaymentModal((prev) =>
           prev
             ? {
@@ -341,16 +393,27 @@ export default function CustomerPortal({
               }
             : null
         );
-        clearCart();
         if (res.data.order_id) setTrackedOrderId(res.data.order_id);
         await loadOrders();
-      } else if (res.data.state === "FAILED") {
+      } else if (st === "FAILED" || st === "CANCELLED") {
         setPaymentModal((prev) =>
-          prev ? { ...prev, status: "FAILED", message: res.data.message } : null
+          prev
+            ? {
+                ...prev,
+                status: "FAILED",
+                message: res.data.message || "Payment was not completed.",
+              }
+            : null
         );
-      } else {
-        setPaymentModal((prev) => (prev ? { ...prev, message: res.data.message } : null));
+      } else if (res.data.message) {
+        setPaymentModal((prev) => (prev ? { ...prev, message: res.data.message! } : null));
       }
+    } catch {
+      setPaymentModal((prev) =>
+        prev
+          ? { ...prev, message: "Still checking payment status. Please try again in a moment." }
+          : null
+      );
     } finally {
       setCheckingStatus(false);
     }
@@ -364,6 +427,7 @@ export default function CustomerPortal({
         checkout_request_id: paymentModal.checkoutRequestId,
         success: true,
       });
+      useAppStore.getState().clearCart();
       setPaymentModal((prev) =>
         prev
           ? {
@@ -374,9 +438,14 @@ export default function CustomerPortal({
             }
           : null
       );
-      clearCart();
       setTrackedOrderId(paymentModal.orderId);
       await loadOrders();
+    } catch {
+      setPaymentModal((prev) =>
+        prev
+          ? { ...prev, message: "Could not confirm payment right now. Please try again." }
+          : null
+      );
     } finally {
       setCheckingStatus(false);
     }
@@ -1374,6 +1443,7 @@ export default function CustomerPortal({
                 <button
                   type="button"
                   onClick={() => {
+                    useAppStore.getState().clearCart();
                     setPaymentModal(null);
                     onSwitchTab("orders");
                   }}
