@@ -185,9 +185,6 @@ func (h *Handler) finalizeMpesaPayment(c *gin.Context, checkoutReqID string, res
 		}
 		h.Hub.Broadcast("order:"+orderID, event)
 		h.Hub.Broadcast("vendor:"+restID, event)
-	if req.Status == domain.StatusInTransit || req.Status == domain.StatusDelivered {
-		go h.sendStatusWhatsAppAsync(orderID, string(req.Status))
-	}
 		go h.sendReceiptAsync(orderID, receipt)
 
 		return "PAID", orderID, receipt, http.StatusOK
@@ -418,6 +415,9 @@ func (h *Handler) UpdateOrderStatus(c *gin.Context) {
 	}
 	h.Hub.Broadcast("order:"+orderID, event)
 	h.Hub.Broadcast("vendor:"+restID, event)
+	if req.Status == domain.StatusInTransit || req.Status == domain.StatusDelivered {
+		go h.sendStatusWhatsAppAsync(orderID, string(req.Status))
+	}
 
 	c.JSON(http.StatusOK, event)
 }
