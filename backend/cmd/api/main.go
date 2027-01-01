@@ -114,6 +114,9 @@ func main() {
 		auth.Use(middleware.AuthRequired(h.AccessSecret))
 		{
 			auth.GET("/auth/me", h.Me)
+			auth.PATCH("/auth/profile", h.UpdateProfile)
+			auth.PATCH("/auth/password", h.ChangePassword)
+			auth.DELETE("/auth/account", h.DeleteAccount)
 			auth.POST("/uploads", h.UploadImage)
 			auth.POST("/orders", h.CreateOrder)
 			auth.GET("/orders", h.ListOrders)
