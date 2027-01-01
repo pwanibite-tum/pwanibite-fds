@@ -24,6 +24,7 @@ import { User } from "../types";
 interface ProfilePageProps {
   user: User;
   onOpenOrders: () => void;
+  onOpenAccount: () => void;
   onBack: () => void;
   onLogout: () => void;
 }
@@ -117,6 +118,7 @@ function AccountCardIcon() {
 export default function ProfilePage({
   user,
   onOpenOrders,
+  onOpenAccount,
   onBack,
   onLogout,
 }: ProfilePageProps) {
@@ -268,7 +270,7 @@ export default function ProfilePage({
 
           <button
             type="button"
-            onClick={() => setActiveModal("account")}
+            onClick={onOpenAccount}
             className="group flex flex-col items-center justify-center rounded-2xl bg-white px-4 py-7 shadow-md transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none"
           >
             <div className="transition duration-200 group-hover:scale-105">

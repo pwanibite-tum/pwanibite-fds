@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { PwaniBiteLogo } from "./components/GlovoIllustrations";
+import AccountPage from "./pages/AccountPage";
 import AuthPanel from "./pages/AuthPanel";
 import CustomerPortal from "./pages/CustomerPortal";
 import ProfilePage from "./pages/ProfilePage";
@@ -17,10 +18,10 @@ import { useAppStore } from "./store/useAppStore";
 import { UserRole } from "./types";
 
 export default function App() {
-  const { user, cart, logout } = useAppStore();
+  const { user, cart, updateUser, logout } = useAppStore();
   const [adminTab, setAdminTab] = useState<"customer" | "vendor" | "rider">("customer");
   const [customerTab, setCustomerTab] = useState<"browse" | "orders">("browse");
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileView, setProfileView] = useState<null | "profile" | "account">(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [authModal, setAuthModal] = useState<{
@@ -46,30 +47,30 @@ export default function App() {
   };
 
   const goHome = () => {
-    setProfileOpen(false);
+    setProfileView(null);
     setCustomerTab("browse");
     setSearchQuery("");
     if (user?.role === "admin") setAdminTab("customer");
   };
 
   const handleLogout = () => {
-    setProfileOpen(false);
+    setProfileView(null);
     logout();
   };
 
   const firstName = user?.full_name.split(" ")[0] || "Account";
-  const showProfile = Boolean(user && profileOpen);
-  const isYellowHeader =
-    showProfile || (activeView === "customer" && customerTab === "browse");
+  const showProfile = Boolean(user && profileView === "profile");
+  const showAccount = Boolean(user && profileView === "account");
+  const isSandHeader =
+    showProfile || (!showAccount && activeView === "customer" && customerTab === "browse");
 
   return (
     <div className="min-h-screen bg-white text-[#16252B]">
-      {/* Glovo Signature Header */}
       <header
         className={`sticky top-0 z-30 transition-colors ${
-          isYellowHeader
+          isSandHeader
             ? "bg-[#FCE5D4]"
-            : "border-b border-neutral-200 bg-white/95 backdrop-blur-md"
+            : "border-b border-neutral-100 bg-white/95 backdrop-blur-md"
         }`}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -82,8 +83,7 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Admin Workspace Switcher */}
-            {user?.role === "admin" && !showProfile && (
+            {user?.role === "admin" && !showProfile && !showAccount && (
               <nav
                 aria-label="Workspace"
                 className="flex items-center rounded-full bg-white/90 p-1 shadow-xs"
@@ -91,7 +91,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    setProfileOpen(false);
+                    setProfileView(null);
                     setAdminTab("customer");
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
@@ -106,7 +106,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    setProfileOpen(false);
+                    setProfileView(null);
                     setAdminTab("vendor");
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
@@ -121,7 +121,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    setProfileOpen(false);
+                    setProfileView(null);
                     setAdminTab("rider");
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
@@ -136,8 +136,7 @@ export default function App() {
               </nav>
             )}
 
-            {/* Customer Controls */}
-            {activeView === "customer" && !showProfile && (
+            {activeView === "customer" && !showProfile && !showAccount && (
               <>
                 {user && (
                   <button
@@ -164,7 +163,7 @@ export default function App() {
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Basket</span>
-                    <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#FCE5D4] px-1.5 font-mono text-[11px] font-extrabold text-[#16252B]">
+                    <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#C94026] px-1.5 font-mono text-[11px] font-extrabold text-white">
                       {cartCount}
                     </span>
                   </button>
@@ -172,7 +171,6 @@ export default function App() {
               </>
             )}
 
-            {/* Glovo Login / Clickable Profile Pill */}
             {!user ? (
               <button
                 type="button"
@@ -185,10 +183,10 @@ export default function App() {
             ) : (
               <button
                 type="button"
-                onClick={() => setProfileOpen((v) => !v)}
+                onClick={() => setProfileView((v) => (v ? null : "profile"))}
                 aria-label="Open profile"
                 className={`inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#16252B] shadow-sm transition hover:bg-neutral-50 ${
-                  showProfile ? "ring-2 ring-[#16252B]/20" : "ring-1 ring-black/5"
+                  showProfile || showAccount ? "ring-2 ring-[#16252B]/20" : "ring-1 ring-black/5"
                 }`}
               >
                 <UserIcon className="h-4 w-4 text-[#16252B]" />
@@ -199,16 +197,21 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
-      {showProfile && user ? (
+      {showAccount && user ? (
+        <AccountPage
+          user={user}
+          onBack={() => setProfileView("profile")}
+          onUpdateUser={updateUser}
+          onLogout={handleLogout}
+        />
+      ) : showProfile && user ? (
         <ProfilePage
           user={user}
-          onBack={() => setProfileOpen(false)}
+          onBack={() => setProfileView(null)}
+          onOpenAccount={() => setProfileView("account")}
           onOpenOrders={() => {
-            setProfileOpen(false);
-            if (activeView === "customer") {
-              setCustomerTab("orders");
-            }
+            setProfileView(null);
+            if (activeView === "customer") setCustomerTab("orders");
           }}
           onLogout={handleLogout}
         />
@@ -229,7 +232,6 @@ export default function App() {
         </main>
       )}
 
-      {/* Glovo Welcome Auth Modal */}
       {authModal.open && (
         <AuthPanel
           isModal

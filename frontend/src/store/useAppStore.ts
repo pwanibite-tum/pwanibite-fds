@@ -7,6 +7,7 @@ interface AppState {
   cart: CartItem[];
   cartRestaurantId: string | null;
   setAuth: (user: User, token: string) => void;
+  updateUser: (patch: Partial<User>) => void;
   logout: () => void;
   addToCart: (item: MenuItem) => void;
   updateQty: (itemId: string, delta: number) => void;
@@ -26,6 +27,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     localStorage.setItem("fds_user", JSON.stringify(user));
     localStorage.setItem("fds_token", token);
     set({ user, token });
+  },
+
+  updateUser: (patch) => {
+    const current = get().user;
+    if (!current) return;
+    const updated = { ...current, ...patch };
+    localStorage.setItem("fds_user", JSON.stringify(updated));
+    set({ user: updated });
   },
 
   logout: () => {
